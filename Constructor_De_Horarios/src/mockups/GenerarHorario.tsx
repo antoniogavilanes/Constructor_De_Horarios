@@ -1,10 +1,14 @@
 import { useState } from 'react'
-import { GripVertical, X, Save, CheckCircle2, AlertTriangle, Calendar, MapPin, Users, Search } from 'lucide-react'
+import { GripVertical, X, Save, CheckCircle2, AlertTriangle, Calendar, MapPin, Users, Search, Info } from 'lucide-react'
 import Navbar from './Navbar'
 import './shared.css'
 import './GenerarHorario.css'
 import { aulas as aulasCatalogo, agrupaciones } from './aulasData'
-import { asignaturas, gradoColors, type Asignatura } from './asignaturasData'
+import {
+  asignaturas, gradoColors, ofertasDe, planEnGrado,
+  type Oferta, type PlanGrado, type Caracter,
+} from './asignaturasData'
+import GradoChip, { CaracterBadge } from './GradoChip'
 
 const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes']
 
@@ -23,32 +27,54 @@ const franjas = [
   { id: '19:25', label: '19:25 - 20:25' },
 ]
 
-type Asig = Asignatura
+// Lo que se arrastra es una OFERTA: la asignatura en un semestre concreto,
+// con todos los grados que la cursan en ese semestre (comparten sesión).
+type Asig = Oferta
 
-// Sesión colocada en la rejilla: la asignatura + el aula elegida para ese día y franja
+// Sesión colocada en la rejilla: la oferta + el aula elegida para ese día y franja
 interface Colocada extends Asig {
   aula: string
 }
 
-const asignaturasTodas = asignaturas
+const ofertasTodas  = asignaturas.flatMap(ofertasDe)
 const capacidadAula = new Map(aulasCatalogo.map(au => [au.codigo, au.capacidad]))
 
 // viewKey = `${grado}|${año}|${semestre}`, slotKey = `${dia}-${franja.id}`
 type Horario = Record<string, Record<string, Colocada[]>>
 
+const claveVista  = (p: PlanGrado) => `${p.grado}|${p.año}|${p.semestre}`
+const semDeVista  = (viewKey: string) => Number(viewKey.split('|')[2])
+const textoVista  = (viewKey: string) => { const [g, a, s] = viewKey.split('|'); return `${g} · ${a}º · Sem ${s}` }
+const caracterEn  = (c: Asig, viewKey: string): Caracter | undefined => {
+  const [g, a, s] = viewKey.split('|')
+  return c.planes.find(p => p.grado === g && p.año === Number(a) && p.semestre === Number(s))?.caracter
+}
+
 interface Conflicto {
   dia: string
   franjaId: string
-  tipo: 'profesor' | 'aula'
+  semestre: number
+  tipo: 'profesor' | 'aula' | 'grupo'
   recurso: string
   items: Colocada[]
 }
 
-// Sesiones únicas (por código) en un slot, mirando todos los horarios.
-// Una asignatura compartida entre grados cuenta una sola vez.
-function sesionesEnSlot(horario: Horario, slot: string): Colocada[] {
+// Aviso (no es conflicto): obligatoria y optativa(s) a la misma hora en la misma vista
+interface Aviso {
+  dia: string
+  franjaId: string
+  vista: string
+  ob: Colocada[]
+  op: Colocada[]
+}
+
+// Sesiones únicas (por código) en un slot y semestre, mirando todos los horarios.
+// Una asignatura compartida entre grados cuenta una sola vez. Los semestres no se
+// mezclan: el Lunes 8:00 del semestre 1 y el del semestre 2 son momentos distintos.
+function sesionesEnSlot(horario: Horario, slot: string, semestre: number): Colocada[] {
   const byCode = new Map<string, Colocada>()
-  for (const slots of Object.values(horario)) {
+  for (const [key, slots] of Object.entries(horario)) {
+    if (semDeVista(key) !== semestre) continue
     for (const c of (slots[slot] ?? [])) {
       if (!byCode.has(c.codigo)) byCode.set(c.codigo, c)
     }
@@ -56,49 +82,54 @@ function sesionesEnSlot(horario: Horario, slot: string): Colocada[] {
   return [...byCode.values()]
 }
 
-function detectarConflictos(horario: Horario): Conflicto[] {
-  const result: Conflicto[] = []
-  const seen = new Set<string>()
+function detectarConflictos(horario: Horario): { conflictos: Conflicto[]; avisos: Aviso[] } {
+  const conflictos: Conflicto[] = []
+  const avisos: Aviso[] = []
 
-  for (const d of dias) {
-    for (const f of franjas) {
-      const slot = `${d}-${f.id}`
+  for (const semestre of [1, 2]) {
+    for (const d of dias) {
+      for (const f of franjas) {
+        const slot    = `${d}-${f.id}`
+        const uniques = sesionesEnSlot(horario, slot, semestre)
 
-      const uniques = sesionesEnSlot(horario, slot)
-      if (uniques.length < 2) continue
-
-      // Conflicto de profesor: mismo profesor en 2+ asignaturas distintas a la vez
-      const byProf = new Map<string, Colocada[]>()
-      for (const asig of uniques) {
-        if (!asig.profesor) continue
-        if (!byProf.has(asig.profesor)) byProf.set(asig.profesor, [])
-        byProf.get(asig.profesor)!.push(asig)
-      }
-      for (const [prof, items] of byProf) {
-        if (items.length > 1) {
-          const key = `prof|${prof}|${slot}`
-          if (!seen.has(key)) { seen.add(key); result.push({ dia: d, franjaId: f.id, tipo: 'profesor', recurso: prof, items }) }
+        // Profesor: mismo profesor en 2+ asignaturas distintas a la vez
+        const byProf = new Map<string, Colocada[]>()
+        for (const s of uniques) {
+          if (!s.profesor) continue
+          byProf.set(s.profesor, [...(byProf.get(s.profesor) ?? []), s])
         }
-      }
+        for (const [prof, items] of byProf) {
+          if (items.length > 1) conflictos.push({ dia: d, franjaId: f.id, semestre, tipo: 'profesor', recurso: prof, items })
+        }
 
-      // Conflicto de aula: misma aula con 2+ asignaturas distintas a la vez
-      const byAula = new Map<string, Colocada[]>()
-      for (const asig of uniques) {
-        if (!asig.aula) continue
-        if (!byAula.has(asig.aula)) byAula.set(asig.aula, [])
-        byAula.get(asig.aula)!.push(asig)
-      }
-      for (const [aula, items] of byAula) {
-        if (items.length > 1) {
-          const key = `aula|${aula}|${slot}`
-          if (!seen.has(key)) { seen.add(key); result.push({ dia: d, franjaId: f.id, tipo: 'aula', recurso: aula, items }) }
+        // Aula: misma aula con 2+ asignaturas distintas a la vez
+        const byAula = new Map<string, Colocada[]>()
+        for (const s of uniques) {
+          if (!s.aula) continue
+          byAula.set(s.aula, [...(byAula.get(s.aula) ?? []), s])
+        }
+        for (const [aula, items] of byAula) {
+          if (items.length > 1) conflictos.push({ dia: d, franjaId: f.id, semestre, tipo: 'aula', recurso: aula, items })
+        }
+
+        // Grupo de alumnos (por vista): 2+ obligatorias a la vez = conflicto;
+        // obligatoria + optativa(s) = aviso; optativas entre sí = permitido
+        for (const [key, slots] of Object.entries(horario)) {
+          if (semDeVista(key) !== semestre) continue
+          const celda = slots[slot] ?? []
+          const ob = celda.filter(c => caracterEn(c, key) === 'OB')
+          const op = celda.filter(c => caracterEn(c, key) === 'OP')
+          if (ob.length > 1) conflictos.push({ dia: d, franjaId: f.id, semestre, tipo: 'grupo', recurso: textoVista(key), items: ob })
+          else if (ob.length === 1 && op.length > 0) avisos.push({ dia: d, franjaId: f.id, vista: key, ob, op })
         }
       }
     }
   }
 
-  return result
+  return { conflictos, avisos }
 }
+
+const tipoLabel = { profesor: 'Profesor', aula: 'Aula', grupo: 'Obligatorias solapadas' }
 
 export default function GenerarHorario() {
   const [horario,     setHorario]     = useState<Horario>({})
@@ -125,19 +156,25 @@ export default function GenerarHorario() {
   const fAño   = hasView ? viewAño   : filterAño
   const fSem   = hasView ? viewSem   : filterSem
 
-  const sidebarAsigs = asignaturasTodas.filter(a =>
-    (!fGrado || a.grados.includes(fGrado)) &&
-    (!fAño   || a.año      === Number(fAño)) &&
-    (!fSem   || a.semestre === Number(fSem))
-  )
+  const sidebarAsigs = ofertasTodas.filter(o => o.planes.some(p =>
+    (!fGrado || p.grado    === fGrado) &&
+    (!fAño   || p.año      === Number(fAño)) &&
+    (!fSem   || p.semestre === Number(fSem))
+  ))
   const sinProfesor = sidebarAsigs.filter(a => !a.profesor).length
+
+  // En una vista, la barra lateral se separa en Obligatorias y Optativas
+  const grupoSidebar = hasView
+    ? (['OB', 'OP'] as Caracter[]).map(car => ({
+        car, items: sidebarAsigs.filter(o => caracterEn(o, viewKey) === car),
+      })).filter(g => g.items.length > 0)
+    : [{ car: null, items: sidebarAsigs }]
 
   const placedCodes = new Set(Object.values(vistaActual).flat().map(a => a.codigo))
   const placedView  = placedCodes.size
-  const conflictos  = detectarConflictos(horario)
+  const { conflictos, avisos } = detectarConflictos(horario)
 
-  const perteneceAVista = (a: Asig) =>
-    a.grados.includes(viewGrado) && a.año === Number(viewAño) && a.semestre === Number(viewSem)
+  const perteneceAVista = (a: Asig) => caracterEn(a, viewKey) !== undefined
 
   const abrirSelectorAula = (slotKey: string, asig: Asig, aulaActual?: string) => {
     setTabAgrup('')
@@ -157,10 +194,10 @@ export default function GenerarHorario() {
     setDragOver(null)
   }
 
-  // Aulas ocupadas en una franja por otras asignaturas (en cualquier grado)
-  const ocupacionAulas = (slotKey: string, excluirCodigo: string) => {
+  // Aulas ocupadas en una franja (del mismo semestre) por otras asignaturas
+  const ocupacionAulas = (slotKey: string, excluirCodigo: string, semestre: number) => {
     const map = new Map<string, Colocada>()
-    for (const s of sesionesEnSlot(horario, slotKey)) {
+    for (const s of sesionesEnSlot(horario, slotKey, semestre)) {
       if (s.codigo !== excluirCodigo) map.set(s.aula, s)
     }
     return map
@@ -170,16 +207,8 @@ export default function GenerarHorario() {
     const sesion: Colocada = { ...asig, aula }
     setHorario(prev => {
       const next = { ...prev }
-      // Destinos: la vista actual + los demás grados que comparten la asignatura
-      // + cualquier vista donde ya esté colocada en esa franja (al cambiar de aula)
-      const destinos = new Set<string>()
-      if (viewKey) destinos.add(viewKey)
-      for (const g of asig.grados) {
-        if (g !== viewGrado) destinos.add(`${g}|${asig.año}|${asig.semestre}`)
-      }
-      for (const [key, slots] of Object.entries(next)) {
-        if (slots[slotKey]?.some(a => a.codigo === asig.codigo)) destinos.add(key)
-      }
+      // Destinos: la vista de cada grado de la oferta (comparten sesión)
+      const destinos = new Set(asig.planes.map(claveVista))
       for (const key of destinos) {
         const slot    = next[key]?.[slotKey] ?? []
         const sinEsta = slot.filter(a => a.codigo !== asig.codigo)
@@ -191,34 +220,17 @@ export default function GenerarHorario() {
   }
 
   const removeFromGrid = (slotKey: string, codigo: string) => {
-    if (!viewKey) return
-    const removedAsig = (vistaActual[slotKey] ?? []).find(a => a.codigo === codigo)
+    const removed = (vistaActual[slotKey] ?? []).find(a => a.codigo === codigo)
+    if (!removed) return
     setHorario(prev => {
       const next = { ...prev }
-      const filtered = (next[viewKey]?.[slotKey] ?? []).filter(a => a.codigo !== codigo)
-      if (filtered.length === 0) {
-        const slots = { ...(next[viewKey] ?? {}) }
-        delete slots[slotKey]
-        next[viewKey] = slots
-      } else {
-        next[viewKey] = { ...(next[viewKey] ?? {}), [slotKey]: filtered }
-      }
-      // Propagar eliminación a los demás grados que comparten la asignatura
-      if (removedAsig) {
-        for (const otherGrado of removedAsig.grados) {
-          if (otherGrado === viewGrado) continue
-          const otherKey = `${otherGrado}|${removedAsig.año}|${removedAsig.semestre}`
-          if (next[otherKey]?.[slotKey]?.some(a => a.codigo === codigo)) {
-            const otherFiltered = (next[otherKey][slotKey]).filter(a => a.codigo !== codigo)
-            if (otherFiltered.length === 0) {
-              const otherSlots = { ...(next[otherKey] ?? {}) }
-              delete otherSlots[slotKey]
-              next[otherKey] = otherSlots
-            } else {
-              next[otherKey] = { ...(next[otherKey] ?? {}), [slotKey]: otherFiltered }
-            }
-          }
-        }
+      // Se quita de todos los grados que comparten la sesión
+      for (const key of removed.planes.map(claveVista)) {
+        const filtered = (next[key]?.[slotKey] ?? []).filter(a => a.codigo !== codigo)
+        const slots = { ...(next[key] ?? {}) }
+        if (filtered.length === 0) delete slots[slotKey]
+        else slots[slotKey] = filtered
+        next[key] = slots
       }
       return next
     })
@@ -268,39 +280,50 @@ export default function GenerarHorario() {
           </div>
 
           <div className="gh-cards">
-            {sidebarAsigs.map(a => {
-              const arrastrable = !!a.profesor
-              return (
-              <div
-                key={a.codigo}
-                className={`gh-subject-card ${arrastrable ? '' : 'gh-subject-card-disabled'}`}
-                draggable={arrastrable}
-                onDragStart={() => setDragging(a)}
-                onDragEnd={() => { setDragging(null); setDragOver(null) }}
-                style={{ borderLeftColor: gradoColors[a.grados[0]] }}
-                title={arrastrable ? undefined : 'Sin profesor asignado'}
-              >
-                <GripVertical size={14} className="gh-grip" />
-                <div className="gh-subject-info">
-                  <div className="gh-subject-top">
-                    <span className="gh-subject-code">{a.codigo}</span>
-                    <div className="gh-grado-chips">
-                      {a.grados.map(g => (
-                        <span key={g} className="gh-grado-chip" style={{ background: gradoColors[g] }}>{g}</span>
-                      ))}
+            {grupoSidebar.map(grupo => (
+              <div key={grupo.car ?? 'todas'} className="gh-cards-group">
+                {grupo.car && (
+                  <div className="gh-cards-group-title">
+                    <CaracterBadge caracter={grupo.car} />
+                    {grupo.car === 'OB' ? 'Obligatorias' : 'Optativas'}
+                    <span className="gh-cards-group-count">{grupo.items.length}</span>
+                  </div>
+                )}
+                {grupo.items.map(a => {
+                  const arrastrable = !!a.profesor
+                  const planVista   = hasView ? planEnGrado(a.planes, viewGrado) : undefined
+                  return (
+                    <div
+                      key={`${a.codigo}-${a.semestre}`}
+                      className={`gh-subject-card ${arrastrable ? '' : 'gh-subject-card-disabled'}`}
+                      draggable={arrastrable}
+                      onDragStart={() => setDragging(a)}
+                      onDragEnd={() => { setDragging(null); setDragOver(null) }}
+                      style={{ borderLeftColor: gradoColors[a.grados[0]] }}
+                      title={arrastrable ? undefined : 'Sin profesor asignado'}
+                    >
+                      <GripVertical size={14} className="gh-grip" />
+                      <div className="gh-subject-info">
+                        <div className="gh-subject-top">
+                          <span className="gh-subject-code">{a.codigo}</span>
+                          <div className="gh-grado-chips">
+                            {a.planes.map(p => <GradoChip key={p.grado} plan={p} className="gh-grado-chip" />)}
+                          </div>
+                        </div>
+                        <div className="gh-subject-name">{a.nombre}</div>
+                        <div className="gh-subject-meta">
+                          {planVista ? `${planVista.año}º curso` : `Sem ${a.semestre}`} · <Users size={9} /> {a.alumnos}
+                          {a.grados.length > 1 && <> · comparte sesión</>}
+                        </div>
+                        <div className={`gh-subject-prof ${a.profesor ? '' : 'gh-subject-prof-missing'}`}>
+                          {a.profesor || 'Sin profesor'}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                  <div className="gh-subject-name">{a.nombre}</div>
-                  <div className="gh-subject-meta">
-                    Año {a.año} · Sem {a.semestre} · <Users size={9} /> {a.alumnos}
-                  </div>
-                  <div className={`gh-subject-prof ${a.profesor ? '' : 'gh-subject-prof-missing'}`}>
-                    {a.profesor || 'Sin profesor'}
-                  </div>
-                </div>
+                  )
+                })}
               </div>
-              )
-            })}
+            ))}
             {sidebarAsigs.length === 0 && (
               <div className="gh-all-placed">
                 <CheckCircle2 size={20} className="gh-check-icon" />
@@ -397,49 +420,59 @@ export default function GenerarHorario() {
                           const slotKey  = `${d}-${f.id}`
                           const celda    = vistaActual[slotKey] ?? []
                           const occupied = celda.length > 0
+                          const nOB      = celda.filter(c => caracterEn(c, viewKey) === 'OB').length
+                          const nOP      = celda.length - nOB
+                          const estado   = nOB > 1 ? 'gh-cell-conflict' : nOB === 1 && nOP > 0 ? 'gh-cell-aviso' : ''
                           const isOver   = dragOver === slotKey && !!dragging &&
                             !celda.some(a => a.codigo === dragging.codigo)
                           return (
                             <td
                               key={d}
-                              className={`gh-cell ${occupied ? 'gh-cell-filled' : 'gh-cell-empty'} ${isOver ? 'gh-cell-dragover' : ''}`}
+                              className={`gh-cell ${occupied ? 'gh-cell-filled' : 'gh-cell-empty'} ${estado} ${isOver ? 'gh-cell-dragover' : ''}`}
                               onDragOver={e => { e.preventDefault(); setDragOver(slotKey) }}
                               onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOver(null) }}
                               onDrop={() => handleDrop(slotKey)}
                             >
                               {occupied && (
                                 <div className="gh-cell-slots">
-                                  {celda.map(asig => (
-                                    <div key={asig.codigo} className="gh-slot" style={{ background: gradoColors[viewGrado] }}>
-                                      <button
-                                        className="gh-slot-remove"
-                                        onClick={() => removeFromGrid(slotKey, asig.codigo)}
-                                        title="Quitar"
+                                  {celda.map(asig => {
+                                    const car    = caracterEn(asig, viewKey) ?? 'OB'
+                                    const cap    = capacidadAula.get(asig.aula) ?? 0
+                                    const excede = asig.alumnos > cap
+                                    return (
+                                      <div
+                                        key={asig.codigo}
+                                        className={`gh-slot ${car === 'OP' ? 'gh-slot-op' : ''}`}
+                                        style={car === 'OB'
+                                          ? { background: gradoColors[viewGrado] }
+                                          : { borderColor: gradoColors[viewGrado], color: gradoColors[viewGrado] }}
                                       >
-                                        <X size={9} />
-                                      </button>
-                                      <span className="gh-slot-code">{asig.codigo}</span>
-                                      <span className="gh-slot-name">{asig.nombre}</span>
-                                      {asig.profesor && (
-                                        <span className="gh-slot-prof">{asig.profesor.split(' ')[0]}</span>
-                                      )}
-                                      {(() => {
-                                        const cap     = capacidadAula.get(asig.aula) ?? 0
-                                        const excede  = asig.alumnos > cap
-                                        return (
-                                          <button
-                                            className={`gh-slot-aula ${excede ? 'gh-slot-aula-over' : ''}`}
-                                            title={excede
-                                              ? `Aforo superado: ${cap} plazas para ${asig.alumnos} alumnos · pulsa para cambiar el aula`
-                                              : 'Cambiar aula'}
-                                            onClick={() => abrirSelectorAula(slotKey, asig, asig.aula)}
-                                          >
-                                            {excede ? <AlertTriangle size={9} /> : <MapPin size={9} />} {asig.aula}
-                                          </button>
-                                        )
-                                      })()}
-                                    </div>
-                                  ))}
+                                        <button
+                                          className="gh-slot-remove"
+                                          onClick={() => removeFromGrid(slotKey, asig.codigo)}
+                                          title="Quitar"
+                                        >
+                                          <X size={9} />
+                                        </button>
+                                        <span className="gh-slot-code">
+                                          {asig.codigo} <CaracterBadge caracter={car} />
+                                        </span>
+                                        <span className="gh-slot-name">{asig.nombre}</span>
+                                        {asig.profesor && (
+                                          <span className="gh-slot-prof">{asig.profesor.split(' ')[0]}</span>
+                                        )}
+                                        <button
+                                          className={`gh-slot-aula ${excede ? 'gh-slot-aula-over' : ''}`}
+                                          title={excede
+                                            ? `Aforo superado: ${cap} plazas para ${asig.alumnos} alumnos · pulsa para cambiar el aula`
+                                            : 'Cambiar aula'}
+                                          onClick={() => abrirSelectorAula(slotKey, asig, asig.aula)}
+                                        >
+                                          {excede ? <AlertTriangle size={9} /> : <MapPin size={9} />} {asig.aula}
+                                        </button>
+                                      </div>
+                                    )
+                                  })}
                                 </div>
                               )}
                             </td>
@@ -478,9 +511,9 @@ export default function GenerarHorario() {
                       <div className="gh-conflict-info">
                         <div className="gh-conflict-title">
                           <AlertTriangle size={12} className="gh-conflict-warn-icon" />
-                          <strong>{c.tipo === 'profesor' ? 'Profesor' : 'Aula'}:</strong>&nbsp;{c.recurso}
+                          <strong>{tipoLabel[c.tipo]}:</strong>&nbsp;{c.recurso}
                         </div>
-                        <div className="gh-conflict-when">{c.dia} · {franjaLabel}</div>
+                        <div className="gh-conflict-when">{c.dia} · {franjaLabel} · Semestre {c.semestre}</div>
 
                         <div className="gh-conflict-asig-row">
                           {c.items.map((asig, j) => (
@@ -488,9 +521,7 @@ export default function GenerarHorario() {
                               <span className="gh-conflict-code">{asig.codigo}</span>
                               <span className="gh-conflict-name">{asig.nombre}</span>
                               <div className="gh-grado-chips" style={{ marginTop: 2 }}>
-                                {asig.grados.map(g => (
-                                  <span key={g} className="gh-grado-chip" style={{ background: gradoColors[g] }}>{g}</span>
-                                ))}
+                                {asig.planes.map(p => <GradoChip key={p.grado} plan={p} className="gh-grado-chip" />)}
                               </div>
                             </div>
                           ))}
@@ -525,6 +556,28 @@ export default function GenerarHorario() {
             </div>
           )}
 
+          {/* ── Avisos: obligatoria + optativa a la misma hora (no es conflicto) ── */}
+          {avisos.length > 0 && (
+            <div className="gh-avisos-section">
+              <div className="gh-avisos-header">
+                <Info size={15} />
+                <span>{avisos.length} aviso{avisos.length !== 1 ? 's' : ''}: obligatoria y optativa a la misma hora</span>
+              </div>
+              <ul className="gh-avisos-list">
+                {avisos.map((a, i) => {
+                  const franjaLabel = franjas.find(f => f.id === a.franjaId)?.label ?? a.franjaId
+                  return (
+                    <li key={i}>
+                      <strong>{textoVista(a.vista)}</strong> · {a.dia} {franjaLabel}:&nbsp;
+                      {a.ob[0].codigo} <CaracterBadge caracter="OB" /> coincide con&nbsp;
+                      {a.op.map(o => o.codigo).join(', ')} <CaracterBadge caracter="OP" />
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
+
           </div>{/* gh-main-body */}
         </main>
       </div>
@@ -534,7 +587,7 @@ export default function GenerarHorario() {
         const { slotKey, asig, aulaActual } = eligiendoAula
         const [dia, franjaId] = [slotKey.slice(0, slotKey.indexOf('-')), slotKey.slice(slotKey.indexOf('-') + 1)]
         const franjaLabel = franjas.find(f => f.id === franjaId)?.label ?? franjaId
-        const ocupadas = ocupacionAulas(slotKey, asig.codigo)
+        const ocupadas = ocupacionAulas(slotKey, asig.codigo, asig.semestre)
         const cabe     = (capacidad: number) => capacidad >= asig.alumnos
         const validas  = aulasCatalogo.filter(au => !ocupadas.has(au.codigo) && cabe(au.capacidad))
         // Recomendadas: libres y con capacidad suficiente, priorizando el menor desperdicio de plazas
@@ -584,7 +637,10 @@ export default function GenerarHorario() {
                 <div>
                   <span className="gh-subject-code">{asig.codigo}</span>
                   <h3 className="gh-aula-modal-title">{asig.nombre}</h3>
-                  <div className="gh-aula-modal-when">{dia} · {franjaLabel} · <Users size={11} /> {asig.alumnos} alumnos</div>
+                  <div className="gh-aula-modal-when">
+                    {dia} · {franjaLabel} · <Users size={11} /> {asig.alumnos} alumnos
+                    {asig.grados.length > 1 && <> ({asig.planes.map(p => `${p.grado} ${p.alumnos}`).join(' + ')})</>}
+                  </div>
                 </div>
                 <button className="mock-icon-btn" onClick={() => setEligiendoAula(null)}><X size={15} /></button>
               </div>

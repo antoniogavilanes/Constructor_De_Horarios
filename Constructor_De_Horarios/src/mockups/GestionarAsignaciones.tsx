@@ -5,9 +5,10 @@ import './shared.css'
 import './ListPage.css'
 import './GestionarAsignaciones.css'
 import {
-  asignaturas as asignaciones, gradosList, gradoColors, profesoresList,
+  asignaturas as asignaciones, gradosList, profesoresList,
   type Asignatura as Asignacion,
 } from './asignaturasData'
+import GradoChip from './GradoChip'
 
 type Estado = 'asignada' | 'pendiente'
 
@@ -32,7 +33,7 @@ export default function GestionarAsignaciones() {
   }
 
   const filtradas = datos.filter(a => {
-    if (filterGrado    && !a.grados.includes(filterGrado))        return false
+    if (filterGrado    && !a.planes.some(p => p.grado === filterGrado)) return false
     if (filterEstado   && getEstado(a) !== filterEstado)          return false
     if (filterProfesor && a.profesor !== filterProfesor)          return false
     if (filterAsig     && a.codigo   !== filterAsig)              return false
@@ -90,7 +91,7 @@ export default function GestionarAsignaciones() {
 
           <div className="ga-info">
             <Info size={14} />
-            <span>Aquí se asigna el profesor de cada asignatura. Solo las asignaturas con profesor se pueden colocar en <strong>Generar Horario</strong>, donde se elige el aula según su disponibilidad y capacidad.</span>
+            <span>Aquí se asigna el profesor de cada asignatura. Solo las asignaturas con profesor se pueden colocar en <strong>Generar Horario</strong>, donde se elige el aula según su disponibilidad y capacidad. Grado relleno = obligatoria (OB), con contorno = optativa (OP).</span>
           </div>
 
           <div className="ga-filters">
@@ -150,14 +151,12 @@ export default function GestionarAsignaciones() {
                         <div className="ga-asig-cell">
                           <span className="ga-codigo">{a.codigo}</span>
                           <span className="ga-nombre">{a.nombre}</span>
-                          <span className="ga-año-sem">Año {a.año} · Sem {a.semestre} · {a.alumnos} alumnos</span>
+                          <span className="ga-año-sem">{a.creditos} ECTS · {a.planes.reduce((s, p) => s + p.alumnos, 0)} alumnos</span>
                         </div>
                       </td>
                       <td>
                         <div className="ga-grado-chips">
-                          {a.grados.map(g => (
-                            <span key={g} className="ga-grado-chip" style={{ background: gradoColors[g] }}>{g}</span>
-                          ))}
+                          {a.planes.map(p => <GradoChip key={p.grado} plan={p} className="ga-grado-chip" />)}
                         </div>
                       </td>
                       <td className={!a.profesor ? 'ga-empty-cell' : ''}>

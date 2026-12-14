@@ -273,3 +273,10 @@ tr:nth-child(even) .ch-td-hora    { background: #f0f2f5; }
   background: rgba(0,0,0,0.2);
   letter-spacing: 0.03em;
 }
+
+/* Optativa en la vista por grado: fondo blanco con contorno del color del grado */
+.ch-slot-op { background: white; border: 1.5px solid; box-shadow: none; }
+.ch-slot-op .ch-slot-code,
+.ch-slot-op .ch-slot-name { color: inherit; }
+.ch-slot-op .ch-slot-meta { color: var(--text-gray); }
+.ch-slot-code .caracter-badge { margin-left: 3px; font-size: 0.5rem; padding: 0 3px; }

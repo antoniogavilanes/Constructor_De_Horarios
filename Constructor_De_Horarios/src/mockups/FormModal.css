@@ -92,3 +92,35 @@
   background-position: right 12px center;
   padding-right: 32px;
 }
+
+/* ── Campo "planes": grados en los que se imparte la asignatura ── */
+.fm-card:has(.fm-planes) { max-width: 640px; }
+
+.fm-body { max-height: calc(100vh - 180px); overflow-y: auto; }
+
+.fm-planes {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.8125rem;
+}
+
+.fm-planes th {
+  text-align: left;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-gray);
+  background: var(--gray-bg);
+  padding: 6px 8px;
+}
+
+.fm-planes td { padding: 5px 8px; border-top: 1px solid var(--border); }
+
+.fm-planes .mock-input { padding: 5px 8px; font-size: 0.8125rem; }
+.fm-planes .mock-select { padding-right: 26px; background-position: right 8px center; }
+.fm-planes input[type="number"] { width: 70px; }
+
+.fm-planes-off td:not(:first-child) { opacity: 0.4; }
