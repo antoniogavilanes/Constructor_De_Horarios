@@ -8,18 +8,18 @@ const sections = [
   {
     title: 'Gestión de Entidades',
     modules: [
+      { icon: GraduationCap, label: 'Grados',       desc: 'Planes de estudio',               path: '/mockups/abrir-grados'           },
       { icon: BookOpen,      label: 'Asignaturas',  desc: 'Catálogo de asignaturas',        path: '/mockups/abrir-asignaturas'      },
       { icon: Users,         label: 'Profesores',   desc: 'Equipo docente',                  path: '/mockups/abrir-profesores'       },
-      { icon: GraduationCap, label: 'Grados',       desc: 'Planes de estudio',               path: '/mockups/abrir-grados'           },
       { icon: Building2,     label: 'Aulas',        desc: 'Espacios físicos',                path: '/mockups/abrir-aulas'            },
     ],
   },
   {
     title: 'Planificación',
     modules: [
+      { icon: Eye,          label: 'Consultar Horario', desc: 'Visualiza el horario publicado',  path: '/mockups/consultar-horario'      },
       { icon: Layers,       label: 'Asignaciones',      desc: 'Asigna profesores y aulas',      path: '/mockups/gestionar-asignaciones' },
       { icon: CalendarDays, label: 'Generar Horario',   desc: 'Construye la matriz horaria',     path: '/mockups/generar-horario'        },
-      { icon: Eye,          label: 'Consultar Horario', desc: 'Visualiza el horario publicado',  path: '/mockups/consultar-horario'      },
     ],
   },
 ]
