@@ -55,7 +55,7 @@ Partiendo de los casos de uso especificados en el Capítulo 3 y del modelo de do
 
 ### Navegación Global — completarGestion()
 
-Una vez iniciada la sesión, el sistema entra en el estado `:Sistema Disponible`, representado por la colaboración `completarGestion()`. La `VistaPrincipal` actúa como hub de navegación central, verificando la sesión activa a través del `ControladorNavegacion` y permitiendo al Administrador acceder a cualquiera de los módulos del sistema o cerrar la sesión.
+Una vez iniciada la sesión, el sistema entra en el estado `:Sistema Disponible`, representado por la colaboración `completarGestion()`. La `VistaPrincipal` actúa como centro de navegación, verificando la sesión activa a través del `ControladorNavegacion` y permitiendo al Administrador acceder a cualquiera de los módulos del sistema o cerrar la sesión.
 
 <div align="center">
 
@@ -67,7 +67,7 @@ Una vez iniciada la sesión, el sistema entra en el estado `:Sistema Disponible`
 
 ### Prioridad 1 — Gestión de Sesión
 
-El sistema restringe el acceso mediante autenticación. La `VistaSesion` recoge las credenciales del Administrador y las delega al `ControladorSesion`, que las valida contra el `UsuarioRepository` y crea una sesión activa. Al cerrar sesión, el `ControladorSesion` destruye el token y el sistema retorna al estado `:Sesión Cerrada`.
+El sistema restringe el acceso mediante autenticación. La `VistaSesion` recoge las credenciales del Administrador y las delega al `ControladorSesion`, que las valida contra el `UsuarioRepositorio` y crea una sesión activa. Al cerrar sesión, el `ControladorSesion` destruye el token y el sistema retorna al estado `:Sesión Cerrada`.
 
 <div align="center">
 
@@ -121,7 +121,9 @@ Cada entidad académica sigue el mismo patrón de colaboración: una vista de li
 
 ### Prioridad 3 — Gestión de Asignaciones
 
-La gestión de asignaciones se articula en tres colaboraciones. El panel principal muestra las asignaturas pendientes de emparejamiento y navega hacia dos colaboraciones independientes: una para vincular un profesor a una asignatura y otra para vincular un aula. Cada asignación persiste inmediatamente en el repositorio, actualizando el estado de la asignatura.
+La gestión de asignaciones se articula en dos colaboraciones. El panel principal muestra las asignaturas indicando si tienen profesor asignado y navega hacia la colaboración que vincula un profesor con una asignatura. Cada asignación persiste inmediatamente en el repositorio, actualizando el estado de la asignatura, que pasa a ser **planificable** en la generación del horario.
+
+El aula ya no forma parte de esta colaboración: tal como se justifica en la revisión de requisitos del Capítulo 3, se elige al posicionar cada sesión docente (Prioridad 4).
 
 <div align="center">
 
@@ -132,7 +134,6 @@ La gestión de asignaciones se articula en tres colaboraciones. El panel princip
 <div align="center">
 
 <img src="../../images/imagenes/analisis/analisisAsignarProfesorAsignatura.svg" width="70%"/>
-<img src="../../images/imagenes/analisis/analisisAsignarAulaAsignatura.svg" width="70%"/>
 
 </div>
 
@@ -140,7 +141,14 @@ La gestión de asignaciones se articula en tres colaboraciones. El panel princip
 
 ### Prioridad 4 — Generación del Horario
 
-La generación del horario se articula en dos colaboraciones. La primera inicializa la cuadrícula interactiva y carga las asignaturas planificables desde el repositorio. La segunda gestiona el posicionamiento individual mediante *drag & drop*: el `ControladorHorario` delega en el `ValidadorHorario`, que invoca al `GestorConflictos` para comprobar la integridad del posicionamiento antes de confirmar la sesión docente y persistir el horario actualizado.
+La generación del horario se articula en dos colaboraciones. La primera inicializa la cuadrícula interactiva para el grado, curso y semestre seleccionados y carga desde el repositorio las asignaturas planificables de esa vista, es decir, las que ya tienen profesor asignado.
+
+La segunda gestiona el posicionamiento individual mediante *drag & drop* en dos pasos:
+
+1. **Elección del aula.** Al soltar la asignatura sobre una franja, el `ControladorHorario` obtiene las aulas del `AulaRepositorio`, solicita al `GestorConflictos` las que están libres en ese día y hora, y descarta aquellas cuya capacidad es inferior al número de alumnos (`Aula.tieneCapacidad()`). La `VistaHorario` presenta el selector con las aulas válidas, recomendando las de menor desperdicio de plazas.
+2. **Validación y confirmación.** Elegida el aula, el `ControladorHorario` delega en el `ValidadorHorario`, que invoca al `GestorConflictos` para comprobar que no existen colisiones de profesor ni de aula, antes de crear la `SesionDocente` (asignatura, profesor, aula, día y hora) y persistir el horario actualizado.
+
+Trasladar el aula a la sesión docente evita los conflictos de espacio en origen, en lugar de detectarlos una vez construido el horario, y permite que una misma asignatura utilice espacios distintos en cada sesión.
 
 <div align="center">
 
@@ -183,10 +191,10 @@ Dado que el alcance de esta iteración se limita al subsistema de Gestión de Ho
 | Clase Modelo | Origen |
 |:---|:---|
 | `Horario` | Entidad central — contiene las sesiones docentes planificadas |
-| `SesionDocente` | Representa una franja horaria asignada a una asignatura |
-| `Asignatura` | Entidad base con atributos `codigo`, `nombre`, `creditos`, `curso` |
+| `SesionDocente` | Representa una franja horaria asignada a una asignatura, con su profesor y el aula elegida para esa franja |
+| `Asignatura` | Entidad base con atributos `codigo`, `nombre`, `creditos`, `curso`, `semestre`, `alumnos` |
 | `Profesor` | Entidad base con atributos `dni`, `nombre`, `apellidos`, `telefono`, `correo` |
-| `Aula` | Entidad base con atributos `codigo`, `capacidad` |
+| `Aula` | Entidad base con atributos `codigo`, `nombre`, `capacidad`, `agrupacion` (planta o edificio) |
 | `Grado` | Entidad base con atributos `codigo`, `nombre` |
 | `Semestre` | Agrupa el periodo académico del horario |
 | `Usuario` | Gestiona las credenciales de acceso del Administrador |
@@ -203,9 +211,9 @@ Se define una clase de vista principal por cada ventana de interacción del acto
 | `VistaProfesor` | `FormularioProfesor` | Listado y edición de profesores |
 | `VistaGrado` | `FormularioGrado` | Listado y edición de grados |
 | `VistaAula` | `FormularioAula` | Listado y edición de aulas |
-| `VistaAsignaciones` | — | Panel de emparejamiento de recursos |
-| `VistaHorario` | — | Cuadrícula de generación y consulta del horario |
-| `VistaPrincipal` | — | Hub de navegación del sistema disponible |
+| `VistaAsignaciones` | — | Panel de asignación de profesores a asignaturas |
+| `VistaHorario` | — | Cuadrícula de generación y consulta del horario, con selector de aula |
+| `VistaPrincipal` | — | Centro de navegación del sistema disponible |
 
 #### Clases Controlador (1 por caso de uso base)
 
@@ -219,10 +227,10 @@ Se establece una clase controladora por cada caso de uso principal, responsable 
 | `ControladorProfesor` | `abrirProfesores()` y CRUD asociado |
 | `ControladorGrado` | `abrirGrados()` y CRUD asociado |
 | `ControladorAula` | `abrirAulas()` y CRUD asociado |
-| `ControladorAsignaciones` | `gestionarAsignaciones()`, `asignarProfesorAsignatura()`, `asignarAulaAsignatura()` |
-| `ControladorHorario` | `generarHorario()` / `posicionarAsignatura()` |
+| `ControladorAsignaciones` | `gestionarAsignaciones()`, `asignarProfesorAsignatura()` |
+| `ControladorHorario` | `generarHorario()` / `posicionarAsignatura()`, incluida la elección del aula |
 | `ValidadorHorario` | Refinamiento de `ControladorHorario` para la validación del horario |
-| `GestorConflictos` | Refinamiento de `ControladorHorario` para la detección de colisiones |
+| `GestorConflictos` | Refinamiento de `ControladorHorario` para la detección de colisiones y el cálculo de aulas libres por franja |
 | `ControladorConsultaHorario` | `consultarHorario()` |
 
 ### Diagrama de Clases
@@ -231,15 +239,17 @@ Identificadas las clases, se trazan sus nombres, responsabilidades y relaciones 
 
 <div align="center">
 
-<img src="../../images/imagenes/analisis/DiagramaDiseñov2.svg"/>
+<img src="../../images/imagenes/analisis/DiagramaDiseñov3.svg"/>
 
 </div>
+
+Respecto a la versión anterior del diagrama (v2), la versión v3 recoge la revisión de requisitos sobre la asignación de aulas: desaparece la asociación `Asignatura --> Aula` y el método `asignarAula()`, el aula queda vinculada exclusivamente a la `SesionDocente`, `Aula` incorpora `nombre`, `agrupacion` y `tieneCapacidad()`, `Asignatura` incorpora `semestre` y `alumnos`, y el `ControladorHorario` pasa a colaborar con el `AulaRepositorio` para ofrecer las aulas disponibles.
 
 Las relaciones identificadas entre clases son las siguientes:
 
 | Tipo de relación | Ejemplo |
 |:---|:---|
-| **Asociación** | `VistaHorario --> ControladorHorario`; `ControladorHorario --> Horario` |
+| **Asociación** | `VistaHorario --> ControladorHorario`; `SesionDocente "*" --> "1" Aula` (cada sesión se imparte en un aula) |
 | **Composición** | `Horario *-- SesionDocente` (el horario se compone de múltiples sesiones docentes) |
 | **Dependencia** | `ControladorHorario --> ValidadorHorario --> GestorConflictos` |
 | **Agregación** | `Grado "1" o-- "*" Asignatura` (un grado agrupa varias asignaturas) |
@@ -252,11 +262,11 @@ El alcance de esta iteración comprende un único paquete de diseño: `gestionHo
 
 | Grupo funcional | Clases principales |
 |:---|:---|
-| Sesión | `VistaSesion`, `ControladorSesion`, `UsuarioRepository`, `Usuario`, `Sesion` |
+| Sesión | `VistaSesion`, `ControladorSesion`, `UsuarioRepositorio`, `Usuario`, `Sesion` |
 | Navegación | `VistaPrincipal`, `ControladorNavegacion` |
 | Entidades base | `VistaAsignatura/Profesor/Grado/Aula`, sus Formularios, Controladores y Repositorios |
 | Asignaciones | `VistaAsignaciones`, `ControladorAsignaciones` |
-| Horario | `VistaHorario`, `ControladorHorario`, `ValidadorHorario`, `GestorConflictos`, `ControladorConsultaHorario`, `HorarioRepository`, `Horario`, `SesionDocente` |
+| Horario | `VistaHorario`, `ControladorHorario`, `ValidadorHorario`, `GestorConflictos`, `ControladorConsultaHorario`, `HorarioRepositorio`, `Horario`, `SesionDocente` (y `AulaRepositorio` para la elección del aula) |
 
 El paquete `gestionHorarios` no tiene dependencias externas en esta iteración, lo que garantiza una arquitectura coherente con los principios de **bajo acoplamiento** y **alta cohesión**. Los subsistemas de Gestión de Reservas y Gestión de Incidencias, identificados en el modelo de dominio, se incorporarán en iteraciones futuras como paquetes independientes que extenderán el núcleo sin modificarlo.
 
@@ -272,7 +282,7 @@ El orden de implementación se determina directamente a partir de la **tabla de 
 |:---:|:---|:---|
 | 1 | Gestión de sesión | Prerequisito global — sin autenticación no es posible acceder a ningún módulo |
 | 2 | CRUD de entidades base (Asignatura, Profesor, Grado, Aula) | Datos fundamentales sin los cuales no puede operar ningún proceso posterior |
-| 3 | Gestión de asignaciones | Vincula las entidades base y genera las tarjetas listas para planificar |
+| 3 | Gestión de asignaciones | Vincula profesores con asignaturas, que pasan a ser planificables |
 | 4 | Generación del horario | Núcleo funcional de mayor valor y mayor riesgo técnico |
 | 5 | Consulta del horario | Funcionalidad de lectura que cierra el flujo principal |
 | 6 | Eliminación de registros | Operaciones destructivas de menor criticidad funcional |

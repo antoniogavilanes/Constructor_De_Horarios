@@ -4,53 +4,21 @@ import Navbar from './Navbar'
 import FormModal from './FormModal'
 import './shared.css'
 import './AbrirAsignaturas.css'
-
-interface Asignatura {
-  codigo: string
-  nombre: string
-  creditos: string
-  curso: string
-  semestre: string
-  profesor: string
-  grados: string[]
-}
+import {
+  asignaturas, gradosList, profesoresList as profesores,
+  cursoLabel, semestreLabel, type Asignatura,
+} from './asignaturasData'
 
 const ROW_MIN = 5
 
-const gradosList = [
-  { codigo: 'GII',   nombre: 'Grado en Ingeniería Informática' },
-  { codigo: 'CAFYD', nombre: 'Grado en Ciencias de la Actividad Física y del Deporte' },
-  { codigo: 'GPSI',  nombre: 'Grado en Psicología' },
-  { codigo: 'GCTA',  nombre: 'Grado en Ciencia y Tecnología de los Alimentos' },
-  { codigo: 'GADE',  nombre: 'Grado en Administración y Dirección de Empresas' },
-]
-
-const profesores = ['Juan García', 'María López', 'Carlos Rodríguez', 'Ana Martínez']
 const semestres  = ['1º Semestre', '2º Semestre']
 const cursos     = ['1er Año', '2do Año', '3er Año', '4to Año']
-
-const asignaturas: Asignatura[] = [
-  { codigo: 'MAT101', nombre: 'Cálculo I',                creditos: '4', curso: '1er Año', semestre: '1º Semestre', profesor: 'Juan García',    grados: ['GII','GCTA'] },
-  { codigo: 'MAT102', nombre: 'Cálculo II',               creditos: '4', curso: '1er Año', semestre: '2º Semestre', profesor: 'Juan García',    grados: ['GII'] },
-  { codigo: 'EST201', nombre: 'Estadística',              creditos: '4', curso: '2do Año', semestre: '1º Semestre', profesor: 'María López',    grados: ['GII','GPSI','GADE'] },
-  { codigo: 'PRG301', nombre: 'Programación Avanzada',    creditos: '5', curso: '3er Año', semestre: '1º Semestre', profesor: 'Carlos Rodríguez',grados: ['GII'] },
-  { codigo: 'ING401', nombre: 'Ingeniería del Software',  creditos: '6', curso: '4to Año', semestre: '2º Semestre', profesor: 'Carlos Rodríguez',grados: ['GII'] },
-  { codigo: 'FIS301', nombre: 'Fisiología del Ejercicio', creditos: '5', curso: '2do Año', semestre: '1º Semestre', profesor: 'Ana Martínez',   grados: ['CAFYD'] },
-  { codigo: 'NUT101', nombre: 'Nutrición Deportiva',      creditos: '4', curso: '1er Año', semestre: '2º Semestre', profesor: 'Ana Martínez',   grados: ['CAFYD','GCTA'] },
-  { codigo: 'ECO101', nombre: 'Economía',                 creditos: '4', curso: '1er Año', semestre: '1º Semestre', profesor: 'María López',    grados: ['CAFYD','GADE'] },
-  { codigo: 'PSI201', nombre: 'Psicología del Deporte',   creditos: '3', curso: '2do Año', semestre: '2º Semestre', profesor: 'Ana Martínez',   grados: ['CAFYD','GPSI'] },
-  { codigo: 'PSI101', nombre: 'Psicología General',       creditos: '6', curso: '1er Año', semestre: '1º Semestre', profesor: 'Ana Martínez',   grados: ['GPSI'] },
-  { codigo: 'PSI301', nombre: 'Psicología Clínica',       creditos: '5', curso: '3er Año', semestre: '1º Semestre', profesor: 'Ana Martínez',   grados: ['GPSI'] },
-  { codigo: 'ALI101', nombre: 'Ciencia de los Alimentos', creditos: '5', curso: '1er Año', semestre: '1º Semestre', profesor: 'Juan García',    grados: ['GCTA'] },
-  { codigo: 'MIC201', nombre: 'Microbiología Alimentaria',creditos: '4', curso: '2do Año', semestre: '2º Semestre', profesor: 'Juan García',    grados: ['GCTA'] },
-  { codigo: 'GES301', nombre: 'Gestión Empresarial',      creditos: '5', curso: '3er Año', semestre: '2º Semestre', profesor: 'María López',    grados: ['GADE'] },
-  { codigo: 'MKT201', nombre: 'Marketing',                creditos: '4', curso: '2do Año', semestre: '1º Semestre', profesor: 'María López',    grados: ['GADE'] },
-]
 
 const fields = [
   { key: 'codigo',   label: 'Código',    placeholder: 'Ej: MAT101' },
   { key: 'nombre',   label: 'Nombre',    placeholder: 'Ej: Cálculo I' },
   { key: 'creditos', label: 'Créditos',  placeholder: 'Ej: 4', type: 'number' as const },
+  { key: 'alumnos',  label: 'Nº de alumnos', placeholder: 'Ej: 45', type: 'number' as const },
   { key: 'curso',    label: 'Curso',     placeholder: 'Seleccione un curso',     type: 'select' as const, options: cursos },
   { key: 'semestre', label: 'Semestre',  placeholder: 'Seleccione un semestre',  type: 'select' as const, options: semestres },
   { key: 'grados',   label: 'Grados',    type: 'checkboxes' as const, options: gradosList.map(g => `${g.codigo} — ${g.nombre}`) },
@@ -73,8 +41,8 @@ export default function AbrirAsignaturas() {
   const matches = (a: Asignatura) => {
     if (search        && ![a.codigo, a.nombre].some(v => v.toLowerCase().includes(search.toLowerCase()))) return false
     if (filterProfesor && a.profesor !== filterProfesor)   return false
-    if (filterSemestre && a.semestre !== filterSemestre)   return false
-    if (filterCurso    && a.curso    !== filterCurso)      return false
+    if (filterSemestre && semestreLabel(a.semestre) !== filterSemestre) return false
+    if (filterCurso    && cursoLabel(a.año)         !== filterCurso)    return false
     return true
   }
 
@@ -149,6 +117,7 @@ export default function AbrirAsignaturas() {
                           <th>Código</th>
                           <th>Nombre</th>
                           <th>Créditos</th>
+                          <th>Alumnos</th>
                           <th>Curso</th>
                           <th>Semestre</th>
                           <th>Acciones</th>
@@ -160,8 +129,9 @@ export default function AbrirAsignaturas() {
                             <td><span className="aa-codigo">{a.codigo}</span></td>
                             <td>{a.nombre}</td>
                             <td>{a.creditos}</td>
-                            <td>{a.curso}</td>
-                            <td><span className="aa-semestre">{a.semestre}</span></td>
+                            <td>{a.alumnos}</td>
+                            <td>{cursoLabel(a.año)}</td>
+                            <td><span className="aa-semestre">{semestreLabel(a.semestre)}</span></td>
                             <td>
                               <div className="lp-actions">
                                 <button className="mock-icon-btn" onClick={() => setShowForm(true)} title="Editar"><Pencil size={13} /></button>
@@ -172,7 +142,7 @@ export default function AbrirAsignaturas() {
                         ))}
                         {Array.from({ length: Math.max(0, ROW_MIN - filas.length) }).map((_, i) => (
                           <tr key={`empty-${i}`} className="aa-row-empty">
-                            <td></td><td></td><td></td><td></td><td></td><td></td>
+                            <td></td><td></td><td></td><td></td><td></td><td></td><td></td>
                           </tr>
                         ))}
                       </tbody>

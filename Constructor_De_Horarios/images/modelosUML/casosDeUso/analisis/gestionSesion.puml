@@ -9,7 +9,7 @@ rectangle #CDEBA5 ":Sesión Cerrada" as SesionCerrada
 package "iniciarSesion()" {
     rectangle #629EF9 VistaSesion
     rectangle #b5bd68 ControladorSesion
-    rectangle #F2AC4E UsuarioRepository
+    rectangle #F2AC4E UsuarioRepositorio
     rectangle #F2AC4E Usuario
     rectangle #F2AC4E Sesion
 }
@@ -19,8 +19,8 @@ rectangle #CDEBA5 ":Sistema Disponible" as SistemaDisponible
 SesionCerrada --> VistaSesion : iniciarSesion()
 Administrador --> VistaSesion : credenciales(usuario, contraseña)
 VistaSesion --> ControladorSesion : autenticar(usuario, contraseña)
-ControladorSesion --> UsuarioRepository : validarCredenciales(usuario, contraseña)
-UsuarioRepository -- Usuario
+ControladorSesion --> UsuarioRepositorio : validarCredenciales(usuario, contraseña)
+UsuarioRepositorio -- Usuario
 ControladorSesion --> Sesion : crearSesion(usuario)
 VistaSesion ..> SistemaDisponible : sistemaDisponible(administrador)
 

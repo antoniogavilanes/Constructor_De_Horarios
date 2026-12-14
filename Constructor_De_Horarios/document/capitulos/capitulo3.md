@@ -30,7 +30,7 @@ Este bloque agrupa los casos de uso encargados del mantenimiento de los registro
 </div>
 
 #### Diagrama de Casos de Uso - Parte II: Infraestructura y Planificación
-Este bloque modela la gestión de espacios físicos, el motor lógico de emparejamiento de recursos y el generador de horarios.
+Este bloque modela la gestión de espacios físicos, la asignación de profesores a asignaturas y el generador de horarios, en el que se elige el aula de cada sesión docente.
 
 <div align="center">
 
@@ -48,8 +48,8 @@ En esta parte vamos a desglosar el protocolo de diálogo interactivo entre el **
 
 | Caso de Uso Base | Caso de Uso Incluido | Atributos Involucrados | Responsabilidad del Protocolo de Diálogo |
 | :--- | :--- | :--- | :--- |
-| **abrirAsignaturas()** |  | *Lista de asignaturas* | El **Sistema** presenta la lista de asignaturas activas en pantalla mostrando su *Código*, nombre, créditos y curso. Permite filtrar la lista y acceder a las opciones de creación, edición o eliminación. |
-| | `crearAsignatura()` / `editarAsignatura()` | *Código, Nombre, Créditos, Curso* | El **Sistema** despliega un formulario vacío o precargado. El **Administrador** interactúa modificando los campos y solicita guardar o cancelar la operación. |
+| **abrirAsignaturas()** |  | *Lista de asignaturas* | El **Sistema** presenta la lista de asignaturas activas en pantalla mostrando su *Código*, nombre, créditos, número de alumnos, curso y semestre. Permite filtrar la lista y acceder a las opciones de creación, edición o eliminación. |
+| | `crearAsignatura()` / `editarAsignatura()` | *Código, Nombre, Créditos, Nº de alumnos, Curso, Semestre, Grados* | El **Sistema** despliega un formulario vacío o precargado. El **Administrador** interactúa modificando los campos y solicita guardar o cancelar la operación. |
 | | `eliminarAsignatura()` | *Código, Nombre* | El **Administrador** selecciona un registro; el **Sistema** exige una confirmación expresa antes de purgar de forma permanente la asignatura. |
 | | `guardar()` |  | El **Sistema** valida la integridad de los datos de la asignatura, persiste los cambios y refresca el listado general. |
 | **abrirProfesores()** |  | *Lista de profesores* | El **Sistema** presenta el catálogo de docentes reflejando su *DNI*, nombre, apellidos, teléfono y correo electrónico. Ofrece herramientas de filtrado y acceso al CRUD. |
@@ -65,16 +65,24 @@ En esta parte vamos a desglosar el protocolo de diálogo interactivo entre el **
 
 | Caso de Uso Base | Caso de Uso Incluido | Atributos Involucrados | Responsabilidad del Protocolo de Diálogo |
 | :--- | :--- | :--- | :--- |
-| **abrirAulas()** |  | *Lista de aulas* | El **Sistema** proyecta la infraestructura física mostrando *Código* y capacidad de aforo. |
-| | `crearAula()` / `editarAula()` | *Código*, Capacidad, | El **Administrador** cumplimenta las especificaciones técnicas del espacio áulico sobre el formulario interactivo proporcionado. |
+| **abrirAulas()** |  | *Lista de aulas* | El **Sistema** proyecta la infraestructura física agrupada por planta o edificio (Planta 1, Planta 0, Planta -1, Planta -2, Laboratorios Salud, Residencia y Salas y pistas deportivas), mostrando *Código*, nombre y capacidad de aforo. |
+| | `crearAula()` / `editarAula()` | *Código*, Nombre, Capacidad, Agrupación | El **Administrador** cumplimenta las especificaciones técnicas del espacio áulico sobre el formulario interactivo proporcionado. |
 | | `eliminarAula()` | *Código* | El **Sistema** intercepta la orden de borrado de un aula para prevenir la destrucción accidental de recintos vinculados a horarios activos. |
 | | `guardar()` |  | Confirmación, guardado físico del aula y actualización del inventario en pantalla. |
-| **gestionarAsignaciones()** |  | Asignaturas pendientes | El **Sistema** presenta un panel lateral interactivo con las "tarjetas" de asignaturas que tienen profesor y aula asignada pero carecen de franja horaria. Funciona como el origen para la acción de arrastre. |
-| | `asignarProfesorAsignatura()` | *Código* Asignatura, *DNI* Profesor | El **Sistema** despliega la lista disponible de docentes filtrada por sus DNI. El **Administrador** selecciona uno para vincularlo a la asignatura elegida. |
-| | `asignarAulaAsignatura()` | *Código* Asignatura, *Código* Aula | El **Sistema** despliega las aulas del campus por su código. El **Administrador** realiza el emparejamiento con la asignatura para su futura sesión. |
-| **generarHorario()** | `posicionarAsignatura()` | Matriz horaria, Sesión docente | El **Sistema** proporciona una cuadrícula visual (Días y Horas). El **Administrador** selecciona una asignatura del panel lateral, la **arrastra y la suelta** sobre una celda vacía. El **Sistema** valida instantáneamente que no existan colisiones de espacio o disponibilidad, confirmando el posicionamiento en tiempo real. |
+| **gestionarAsignaciones()** |  | Lista de asignaturas, Estado (asignada / pendiente) | El **Sistema** presenta el panel de asignaturas indicando cuáles tienen profesor asignado y cuáles están pendientes, con filtros por grado, asignatura, profesor y estado. |
+| | `asignarProfesorAsignatura()` | *Código* Asignatura, *DNI* Profesor | El **Sistema** despliega la lista disponible de docentes filtrada por sus DNI. El **Administrador** selecciona uno para vincularlo a la asignatura elegida, o retira el que tuviera. |
+| **generarHorario()** | `posicionarAsignatura()` | Matriz horaria, Sesión docente, *Código* Aula | El **Sistema** proporciona una cuadrícula visual (Días y Horas) para el grado, curso y semestre seleccionados, junto a un panel lateral con las asignaturas de esa vista; solo las que tienen profesor asignado pueden arrastrarse. El **Administrador** **arrastra y suelta** una asignatura sobre una franja y el **Sistema** le presenta las aulas, deshabilitando las ocupadas en esa franja y las de capacidad inferior al número de alumnos, y recomendando las más ajustadas. Al elegir el aula, el **Sistema** valida que no existan colisiones de profesor ni de aula y confirma la sesión docente en tiempo real. El aula de una sesión ya colocada puede cambiarse posteriormente. |
 | **consultarHorario()** |  | Cuadrícula Horaria | El **Sistema** dibuja la matriz final organizada. Permite al **Administrador** visualizar de forma estática la distribución y aplicar filtros rápidos de consulta por Aula o Profesor. |
 | **iniciarSesion()** / **cerrarSesion()** |  | Credenciales de acceso | El **Sistema** restringe o concede el acceso a los módulos basándose en las credenciales del usuario, destruyendo el token de trabajo en el evento de cierre. |
+
+#### Revisión de requisitos: asignación del aula a la sesión docente
+
+En una primera versión de los requisitos, el aula se vinculaba a la asignatura en `gestionarAsignaciones()` mediante un caso de uso específico, `asignarAulaAsignatura()`, y la franja horaria se fijaba después en `generarHorario()`. La validación de los prototipos puso de manifiesto dos problemas de este planteamiento:
+
+- **La disponibilidad de un aula depende del día y la franja**, no de la asignatura. Fijar el aula antes de conocer la franja obligaba a detectar los conflictos de espacio *a posteriori* y a volver a `gestionarAsignaciones()` para corregirlos.
+- **Una misma asignatura puede impartirse en espacios distintos** según la sesión (por ejemplo, teoría en un aula y prácticas en un laboratorio o pista deportiva), lo que no era representable con un aula única por asignatura.
+
+Por ello, el caso de uso `asignarAulaAsignatura()` se elimina y su responsabilidad se integra en `posicionarAsignatura()`: el aula se elige **al colocar cada sesión docente**, entre las que están libres en esa franja y tienen capacidad suficiente para el número de alumnos de la asignatura. Esta decisión es coherente con el modelo de dominio del Capítulo 2, en el que cada sesión docente está asociada a una asignatura, un profesor y un aula.
 
 ---
 
@@ -84,7 +92,7 @@ Para comprender cómo se integra el flujo de trabajo del **Administrador** con l
 
 A través de este diagrama se observa cómo el sistema transita desde un estado de **Sesión Cerrada** hacia un **Sistema Disponible**, y cómo este "Contexto Principal" permite abrir y cerrar de forma controlada los diferentes módulos (Asignaturas, Profesores, Grados, Aulas y Horarios).
 
-Este modelo es crítico para la funcionalidad de **Drag & Drop**, ya que garantiza que el sistema mantenga la integridad de los datos mientras el usuario transita entre la lista de "Asignaciones Pendientes" y la "Matriz de Horarios", asegurando que cada movimiento de arrastre se realice dentro de un contexto de sesión válido y persistente.
+Este modelo es crítico para la funcionalidad de **Drag & Drop**, ya que garantiza que el sistema mantenga la integridad de los datos mientras el usuario transita entre el panel de "Asignaturas Planificables" y la "Matriz de Horarios", asegurando que cada movimiento de arrastre se realice dentro de un contexto de sesión válido y persistente.
 
 <div align="center">
 
@@ -119,8 +127,7 @@ orienta el orden de desarrollo en las iteraciones del proyecto.
 | `crearAula()` / `editarAula()` | Alto | Bajo | Requiere sesión activa | **2** |
 | `crearGrado()` / `editarGrado()` | Alto | Bajo | Requiere sesión activa | **2** |
 | `asignarProfesorAsignatura()` | Alto | Medio | Requiere profesores y asignaturas registradas | **3** |
-| `asignarAulaAsignatura()` | Alto | Medio | Requiere aulas y asignaturas registradas | **3** |
-| `generarHorario()` / `posicionarAsignatura()` | Crítico | Alto | Requiere asignaciones completas — núcleo del sistema | **4** |
+| `generarHorario()` / `posicionarAsignatura()` | Crítico | Alto | Requiere asignaturas con profesor y aulas registradas — núcleo del sistema | **4** |
 | `consultarHorario()` | Alto | Bajo | Requiere horario generado | **5** |
 | `eliminarAsignatura()` / `eliminarProfesor()` / `eliminarAula()` / `eliminarGrado()` | Medio | Bajo | Requiere registros existentes | **6** |
 
@@ -133,12 +140,13 @@ sistema, por lo que constituye el primer bloque a implementar.
 datos fundamentales sobre los que opera toda la lógica de planificación. Sin ellos, ningún proceso
 posterior puede ejecutarse.
 
-- **Prioridad 3 — Asignaciones:** el emparejamiento de profesores y aulas con asignaturas es el
-paso previo e imprescindible para poder construir un horario.
+- **Prioridad 3 — Asignaciones:** la vinculación de cada asignatura con su profesor es el
+paso previo e imprescindible para poder construir un horario, ya que solo las asignaturas con
+profesor asignado son planificables.
 
 - **Prioridad 4 — Generación del horario:** constituye el núcleo funcional del sistema y su mayor
-riesgo arquitectónico, al implicar validación de conflictos en tiempo real y la funcionalidad de
-*drag & drop* sobre la matriz horaria.
+riesgo arquitectónico, al implicar la funcionalidad de *drag & drop* sobre la matriz horaria, la
+elección del aula según su disponibilidad y capacidad, y la validación de conflictos en tiempo real.
 
 - **Prioridad 5 — Consulta del horario:** funcionalidad de lectura que depende de que el horario
 haya sido generado previamente.

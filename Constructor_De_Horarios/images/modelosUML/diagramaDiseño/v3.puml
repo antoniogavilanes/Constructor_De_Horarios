@@ -1,0 +1,318 @@
+@startuml DiagramaDiseñov3
+skinparam style strictuml
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+
+left to right direction
+
+' =====================================================
+' SUBSISTEMA: GESTIÓN DE HORARIOS
+' =====================================================
+
+package "Gestión de Horarios" {
+
+    ' ===== SESIÓN =====
+
+    class VistaSesion {
+        +mostrarFormularioAcceso()
+        +mostrarError()
+    }
+
+    class ControladorSesion {
+        +autenticar(usuario, contraseña) : Sesion
+        +cerrarSesion()
+    }
+
+    class UsuarioRepositorio {
+        +validarCredenciales(usuario, contraseña) : Usuario
+    }
+
+    class Usuario {
+        -usuario: String
+        -contraseña: String
+    }
+
+    class Sesion {
+        -token: String
+        -activa: boolean
+        +crearSesion(usuario) : Sesion
+        +destruirSesion()
+    }
+
+    ' ===== NAVEGACIÓN =====
+
+    class VistaPrincipal {
+        +mostrarMenu()
+    }
+
+    class ControladorNavegacion {
+        +verificarSesionActiva() : Sesion
+    }
+
+    ' ===== ASIGNATURAS =====
+
+    class VistaAsignatura {
+        +mostrarLista()
+        +mostrarFiltros()
+    }
+
+    class FormularioAsignatura {
+        +mostrarFormulario(asignatura?)
+        +confirmarEliminacion(codigo, nombre)
+    }
+
+    class ControladorAsignatura {
+        +listarAsignaturas() : List<Asignatura>
+        +filtrarAsignaturas(criterio) : List<Asignatura>
+        +guardar(datos)
+        +eliminar(codigo)
+    }
+
+    class AsignaturaRepositorio {
+        +obtenerTodas() : List<Asignatura>
+        +obtenerSinProfesor() : List<Asignatura>
+        +guardar(asignatura)
+        +eliminar(codigo)
+        +filtrar(criterio) : List<Asignatura>
+    }
+
+    class Asignatura {
+        -codigo: String
+        -nombre: String
+        -creditos: int
+        -curso: int
+        -semestre: int
+        -alumnos: int
+        +asignarProfesor(profesor)
+        +retirarProfesor()
+        +esPlanificable() : boolean
+    }
+
+    ' ===== PROFESORES =====
+
+    class VistaProfesor {
+        +mostrarLista()
+        +mostrarFiltros()
+    }
+
+    class FormularioProfesor {
+        +mostrarFormulario(profesor?)
+        +confirmarEliminacion(nombre, apellido)
+    }
+
+    class ControladorProfesor {
+        +listarProfesores() : List<Profesor>
+        +filtrarProfesores(criterio) : List<Profesor>
+        +guardar(datos)
+        +eliminar(dni)
+        +verificarDniUnico(dni) : boolean
+    }
+
+    class ProfesorRepositorio {
+        +obtenerTodos() : List<Profesor>
+        +guardar(profesor)
+        +eliminar(dni)
+    }
+
+    class Profesor {
+        -dni: String
+        -nombre: String
+        -apellidos: String
+        -telefono: String
+        -correo: String
+    }
+
+    ' ===== GRADOS =====
+
+    class VistaGrado {
+        +mostrarLista()
+    }
+
+    class FormularioGrado {
+        +mostrarFormulario(grado?)
+        +confirmarEliminacion(codigo, nombre)
+    }
+
+    class ControladorGrado {
+        +listarGrados() : List<Grado>
+        +filtrarGrados(criterio) : List<Grado>
+        +guardar(datos)
+        +eliminar(codigo)
+    }
+
+    class GradoRepositorio {
+        +obtenerTodos() : List<Grado>
+        +guardar(grado)
+        +eliminar(codigo)
+    }
+
+    class Grado {
+        -codigo: String
+        -nombre: String
+    }
+
+    ' ===== AULAS =====
+
+    class VistaAula {
+        +mostrarLista()
+        +mostrarFiltros()
+    }
+
+    class FormularioAula {
+        +mostrarFormulario(aula?)
+        +confirmarEliminacion(codigo)
+    }
+
+    class ControladorAula {
+        +listarAulas() : List<Aula>
+        +filtrarAulas(criterio) : List<Aula>
+        +guardar(datos)
+        +eliminar(codigo)
+        +verificarSinHorariosActivos(codigo) : boolean
+    }
+
+    class AulaRepositorio {
+        +obtenerTodas() : List<Aula>
+        +obtenerPorAgrupacion(agrupacion) : List<Aula>
+        +guardar(aula)
+        +eliminar(codigo)
+        +verificarSinHorariosActivos(codigo) : boolean
+    }
+
+    class Aula {
+        -codigo: String
+        -nombre: String
+        -capacidad: int
+        -agrupacion: String
+        +tieneCapacidad(alumnos) : boolean
+    }
+
+    ' ===== ASIGNACIONES =====
+
+    class VistaAsignaciones {
+        +mostrarPanelAsignaciones()
+        +mostrarListaProfesores()
+    }
+
+    class ControladorAsignaciones {
+        +obtenerAsignaturas() : List<Asignatura>
+        +obtenerProfesores() : List<Profesor>
+        +asignarProfesorAsignatura(codigoAsignatura, dniProfesor)
+        +retirarProfesorAsignatura(codigoAsignatura)
+    }
+
+    ' ===== HORARIO =====
+
+    class VistaHorario {
+        +mostrarMatrizInteractiva()
+        +mostrarSelectorAula(aulasDisponibles)
+        +mostrarConflicto(mensaje)
+        +mostrarMatrizEstatica()
+    }
+
+    class ControladorHorario {
+        +iniciarGeneracion(grado, curso, semestre)
+        +obtenerAulasDisponibles(asignatura, dia, hora) : List<Aula>
+        +posicionarAsignatura(asignatura, aula, dia, hora)
+        +cambiarAula(sesion, aula)
+        +confirmarPosicionamiento()
+    }
+
+    class ValidadorHorario {
+        +validar(asignatura, aula, dia, hora, horario) : boolean
+    }
+
+    class GestorConflictos {
+        +detectarConflictos(asignatura, aula, dia, hora) : boolean
+        +filtrarAulasLibres(aulas, dia, hora) : List<Aula>
+    }
+
+    class ControladorConsultaHorario {
+        +obtenerHorario() : Horario
+        +renderizarMatriz(horario)
+        +filtrarPorAula(codigoAula) : List<SesionDocente>
+        +filtrarPorProfesor(dniProfesor) : List<SesionDocente>
+    }
+
+    class HorarioRepositorio {
+        +obtenerAsignaturasPlanificables(grado, curso, semestre) : List<Asignatura>
+        +obtenerHorarioActual() : Horario
+        +obtenerHorarioPublicado() : Horario
+        +guardar(horario)
+    }
+
+    class Horario {
+        -estado: String
+        -fechaCreacion: Date
+        +agregarSesion(sesion)
+        +validar()
+        +publicar()
+    }
+
+    class SesionDocente {
+        -dia: String
+        -horaInicio: String
+        -horaFin: String
+        +cambiarAula(aula)
+    }
+
+    class Semestre {
+        -periodo: String
+    }
+
+    ' ===== RELACIONES =====
+
+    VistaSesion --> ControladorSesion
+    ControladorSesion --> UsuarioRepositorio
+    UsuarioRepositorio --> Usuario
+    ControladorSesion --> Sesion
+    VistaPrincipal --> ControladorNavegacion
+    ControladorNavegacion --> Sesion
+
+    VistaAsignatura --> ControladorAsignatura
+    FormularioAsignatura --> ControladorAsignatura
+    ControladorAsignatura --> AsignaturaRepositorio
+    AsignaturaRepositorio --> Asignatura
+
+    VistaProfesor --> ControladorProfesor
+    FormularioProfesor --> ControladorProfesor
+    ControladorProfesor --> ProfesorRepositorio
+    ProfesorRepositorio --> Profesor
+
+    VistaGrado --> ControladorGrado
+    FormularioGrado --> ControladorGrado
+    ControladorGrado --> GradoRepositorio
+    GradoRepositorio --> Grado
+    Grado "1" o-- "*" Asignatura
+
+    VistaAula --> ControladorAula
+    FormularioAula --> ControladorAula
+    ControladorAula --> AulaRepositorio
+    AulaRepositorio --> Aula
+
+    Asignatura "*" --> "0..1" Profesor
+
+    VistaAsignaciones --> ControladorAsignaciones
+    ControladorAsignaciones --> AsignaturaRepositorio
+    ControladorAsignaciones --> ProfesorRepositorio
+
+    VistaHorario --> ControladorHorario
+    VistaHorario --> ControladorConsultaHorario
+    ControladorHorario --> ValidadorHorario
+    ControladorHorario --> GestorConflictos
+    ControladorHorario --> HorarioRepositorio
+    ControladorHorario --> AulaRepositorio
+    ValidadorHorario --> GestorConflictos
+    GestorConflictos --> Horario
+    ControladorHorario --> Horario
+    ControladorConsultaHorario --> HorarioRepositorio
+
+    Horario "1" *-- "*" SesionDocente
+    SesionDocente "*" --> "1" Asignatura
+    SesionDocente "*" --> "1" Profesor
+    SesionDocente "*" --> "1" Aula
+    Horario --> Semestre
+}
+
+@enduml

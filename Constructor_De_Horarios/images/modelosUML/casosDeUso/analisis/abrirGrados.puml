@@ -8,19 +8,19 @@ rectangle #CDEBA5 ":Sistema Disponible" as SD_in
 package "abrirGrados()" {
     rectangle #629EF9 VistaGrado
     rectangle #b5bd68 ControladorGrado
-    rectangle #F2AC4E GradoRepository
+    rectangle #F2AC4E GradoRepositorio
     rectangle #F2AC4E Grado
 }
 
 rectangle #CDEBA5 ":Sistema Disponible" as SD_out
-rectangle #CDEBA5 ":Collaboration CrearGrado" as ColCrear
-rectangle #CDEBA5 ":Collaboration EditarGrado" as ColEditar
-rectangle #CDEBA5 ":Collaboration EliminarGrado" as ColEliminar
+rectangle #CDEBA5 ":Colaboración CrearGrado" as ColCrear
+rectangle #CDEBA5 ":Colaboración EditarGrado" as ColEditar
+rectangle #CDEBA5 ":Colaboración EliminarGrado" as ColEliminar
 
 SD_in --> VistaGrado : abrirGrados()
 VistaGrado --> ControladorGrado : listarGrados()
-ControladorGrado --> GradoRepository : obtenerTodos() : List<Grado>
-GradoRepository -- Grado
+ControladorGrado --> GradoRepositorio : obtenerTodos() : List<Grado>
+GradoRepositorio -- Grado
 Administrador --> VistaGrado : filtrar(criterio)
 VistaGrado --> ControladorGrado : filtrarGrados(criterio) : List<Grado>
 

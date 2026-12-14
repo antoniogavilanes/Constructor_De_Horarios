@@ -18,7 +18,7 @@ const sections = [
     title: 'Planificación',
     modules: [
       { icon: Eye,          label: 'Consultar Horario', desc: 'Visualiza el horario publicado',  path: '/mockups/consultar-horario'      },
-      { icon: Layers,       label: 'Asignaciones',      desc: 'Asigna profesores y aulas',      path: '/mockups/gestionar-asignaciones' },
+      { icon: Layers,       label: 'Asignaciones',      desc: 'Asigna profesores a asignaturas',path: '/mockups/gestionar-asignaciones' },
       { icon: CalendarDays, label: 'Generar Horario',   desc: 'Construye la matriz horaria',     path: '/mockups/generar-horario'        },
     ],
   },

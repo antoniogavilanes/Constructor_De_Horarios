@@ -9,21 +9,21 @@ skinparam state {
 
 state "gestionarAsignaciones()" as gestAsig {
     [*] --> PanelDesplegado
-    
+
     note on Link
-        **Sistema** consolida el panel de asignaciones pendientes
-        • Presenta asignaturas que carecen de Profesor o Aula asignada
-        • Permite seleccionar una asignatura para cruzar recursos
-        • Permite solicitar asignar profesor a la asignatura seleccionada
-        • Permite solicitar asignar aula a la asignatura seleccionada
+        **Sistema** consolida el panel de asignaciones
+        • Presenta las asignaturas indicando si tienen Profesor asignado
+        • Permite filtrar por grado, asignatura, profesor y estado
+        • Permite seleccionar una asignatura y solicitar asignarle un profesor
+        • El aula no se asigna aquí: se elige al posicionar cada sesión en generarHorario()
     end note
-    
-    PanelDesplegado --> PanelDesplegado : Administrador asocia Profesor (vía DNI)\no asocia Aula (vía Código) a la asignatura
+
+    PanelDesplegado --> PanelDesplegado : Administrador asocia o retira\nun Profesor (vía DNI) de la asignatura
     PanelDesplegado --> EstadoFinal : Administrador solicita completar gestión
     EstadoFinal --> [*]
 }
 
-gestAsig --> ASIGNACIONES_ABIERTAS : asignarProfesorAsignatura() / asignarAulaAsignatura()
+gestAsig --> ASIGNACIONES_ABIERTAS : asignarProfesorAsignatura()
 gestAsig --> SISTEMA_DISPONIBLE : completarGestion()
 
 @enduml

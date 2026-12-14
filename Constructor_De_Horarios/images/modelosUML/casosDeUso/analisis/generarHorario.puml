@@ -8,21 +8,22 @@ rectangle #CDEBA5 ":Sistema Disponible" as SD_in
 package "generarHorario()" {
     rectangle #629EF9 VistaHorario
     rectangle #b5bd68 ControladorHorario
-    rectangle #F2AC4E HorarioRepository
+    rectangle #F2AC4E HorarioRepositorio
     rectangle #F2AC4E Horario
     rectangle #F2AC4E Asignatura
 }
 
-rectangle #CDEBA5 ":Collaboration PosicionarAsignatura" as ColPosicionar
-rectangle #CDEBA5 ":Collaboration ConsultarHorario"     as ColConsultar
+rectangle #CDEBA5 ":Colaboración PosicionarAsignatura" as ColPosicionar
+rectangle #CDEBA5 ":Colaboración ConsultarHorario"     as ColConsultar
 rectangle #CDEBA5 ":Sistema Disponible"                 as SD_out
 
 SD_in --> VistaHorario : generarHorario()
-VistaHorario --> ControladorHorario : iniciarGeneracion()
-ControladorHorario --> HorarioRepository : obtenerAsignaturasPlanificables() : List<Asignatura>
-HorarioRepository -- Asignatura
+Administrador --> VistaHorario : seleccionarVista(grado, curso, semestre)
+VistaHorario --> ControladorHorario : iniciarGeneracion(grado, curso, semestre)
+ControladorHorario --> HorarioRepositorio : obtenerAsignaturasPlanificables(grado, curso, semestre) : List<Asignatura>
+HorarioRepositorio -- Asignatura
+ControladorHorario --> HorarioRepositorio : obtenerHorarioActual() : Horario
 ControladorHorario --> Horario : new Horario()
-ControladorHorario --> HorarioRepository : obtenerHorarioActual() : Horario
 Administrador --> VistaHorario : visualizarMatriz()
 
 VistaHorario ..> ColPosicionar : posicionarAsignatura()

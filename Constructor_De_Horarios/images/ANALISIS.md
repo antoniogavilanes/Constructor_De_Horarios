@@ -17,6 +17,12 @@
   <img src="./imagenes/analisis/DiagramaDiseñov2.svg"/>
 </div>
 
+### v3 — Aula asignada a la sesión docente
+
+<div align="center">
+  <img src="./imagenes/analisis/DiagramaDiseñov3.svg"/>
+</div>
+
 ---
 
 ## Diagramas de Análisis MVC
@@ -115,12 +121,6 @@ Diagramas de colaboración Vista–Controlador–Modelo por caso de uso.
 
 <div align="center">
   <img src="./imagenes/analisis/analisisAsignarProfesorAsignatura.svg" width="80%"/>
-</div>
-
-#### analisisAsignarAulaAsignatura()
-
-<div align="center">
-  <img src="./imagenes/analisis/analisisAsignarAulaAsignatura.svg" width="80%"/>
 </div>
 
 ---

@@ -9,16 +9,27 @@ skinparam state {
 
 state "generarHorario()" as genHor {
     [*] --> MatrizInteractivaDesplegada
-    
+
     note on Link
         **Sistema** dibuja el entorno interactivo (Días y Horas)
-        • Renderiza tarjetas laterales con asignaturas aptas para planificar
+        • Administrador selecciona la vista: Grado, Curso y Semestre
+        • Renderiza tarjetas laterales con las asignaturas de esa vista
+        • Solo son arrastrables las asignaturas con Profesor asignado
         • Habilita las zonas de soltar (dropzones) en la cuadrícula horaria
-        • Permite arrastrar una tarjeta y soltarla sobre una franja horaria
     end note
-    
-    MatrizInteractivaDesplegada --> MatrizInteractivaDesplegada : Administrador arrastra y suelta tarjeta (posicionarAsignatura())\n**Sistema** ejecuta algoritmo de colisión y notifica el resultado [OK / Conflicto]
-    
+
+    MatrizInteractivaDesplegada --> SelectorAulaDesplegado : Administrador arrastra y suelta tarjeta\nsobre una franja (posicionarAsignatura())
+
+    note on Link
+        **Sistema** presenta las aulas agrupadas por planta/edificio
+        • Deshabilita las ocupadas en ese día y franja
+        • Deshabilita las de capacidad inferior al nº de alumnos
+        • Recomienda las libres con menor desperdicio de plazas
+    end note
+
+    SelectorAulaDesplegado --> MatrizInteractivaDesplegada : Administrador elige aula\n**Sistema** valida colisiones de Profesor y Aula [Válido / Conflicto]
+    SelectorAulaDesplegado --> MatrizInteractivaDesplegada : Administrador cancela
+
     MatrizInteractivaDesplegada --> EstadoFinal : Administrador solicita guardar y finalizar
     EstadoFinal --> [*]
 }

@@ -4,21 +4,7 @@ import Navbar from './Navbar'
 import FormModal from './FormModal'
 import './shared.css'
 import './AbrirProfesores.css'
-
-interface Profesor {
-  dni: string
-  nombre: string
-  apellidos: string
-  telefono: string
-  correo: string
-}
-
-const profesores: Profesor[] = [
-  { dni: '12345678A', nombre: 'Juan',   apellidos: 'García López',    telefono: '600123456', correo: 'juan@uneat.es' },
-  { dni: '87654321B', nombre: 'María',  apellidos: 'López Martínez',  telefono: '600654321', correo: 'maria@uneat.es' },
-  { dni: '11223344C', nombre: 'Carlos', apellidos: 'Rodríguez Pérez', telefono: '600112233', correo: 'carlos@uneat.es' },
-  { dni: '55667788D', nombre: 'Ana',    apellidos: 'Martínez Sanz',   telefono: '600556677', correo: 'ana@uneat.es' },
-]
+import { profesores } from './profesoresData'
 
 const fields = [
   { key: 'dni',       label: 'DNI',       placeholder: 'Ej: 12345678A' },

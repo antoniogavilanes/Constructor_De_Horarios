@@ -11,18 +11,18 @@ package "completarGestion()" {
     rectangle #F2AC4E Sesion
 }
 
-rectangle #CDEBA5 ":Collaboration AbrirAsignaturas"   as ColAsignaturas
-rectangle #CDEBA5 ":Collaboration AbrirProfesores"    as ColProfesores
-rectangle #CDEBA5 ":Collaboration AbrirGrados"        as ColGrados
-rectangle #CDEBA5 ":Collaboration AbrirAulas"         as ColAulas
-rectangle #CDEBA5 ":Collaboration GestionarAsignaciones" as ColAsignaciones
-rectangle #CDEBA5 ":Collaboration GenerarHorario"     as ColHorario
-rectangle #CDEBA5 ":Collaboration ConsultarHorario"   as ColConsultar
+rectangle #CDEBA5 ":Colaboración AbrirAsignaturas"   as ColAsignaturas
+rectangle #CDEBA5 ":Colaboración AbrirProfesores"    as ColProfesores
+rectangle #CDEBA5 ":Colaboración AbrirGrados"        as ColGrados
+rectangle #CDEBA5 ":Colaboración AbrirAulas"         as ColAulas
+rectangle #CDEBA5 ":Colaboración GestionarAsignaciones" as ColAsignaciones
+rectangle #CDEBA5 ":Colaboración GenerarHorario"     as ColHorario
+rectangle #CDEBA5 ":Colaboración ConsultarHorario"   as ColConsultar
 rectangle #CDEBA5 ":Sesión Cerrada"                   as SesionCerrada
 
 SD_in --> VistaPrincipal : completarGestion(administrador)
 VistaPrincipal --> ControladorNavegacion : verificarSesionActiva()
-ControladorNavegacion --> Sesion : getSesion() : Sesion
+ControladorNavegacion --> Sesion : obtenerSesion() : Sesion
 Administrador --> VistaPrincipal : seleccionarModulo()
 
 VistaPrincipal ..> ColAsignaturas  : abrirAsignaturas()

@@ -452,6 +452,281 @@ tr:nth-child(even) .gh-td-hora { background: #f0f2f5; }
   margin-top: 1px;
 }
 
+/* ── Tarjetas: profesor / sin profesor ── */
+.gh-sidebar-warn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.6875rem;
+  color: #a16207;
+  background: #fef9c3;
+  border-radius: 5px;
+  padding: 5px 8px;
+  margin-top: 6px;
+}
+
+.gh-subject-meta svg { vertical-align: -1px; }
+
+.gh-subject-prof {
+  font-size: 0.6875rem;
+  color: var(--text-gray);
+  margin-top: 2px;
+}
+
+.gh-subject-prof-missing {
+  color: #a16207;
+  font-weight: 600;
+}
+
+.gh-subject-card-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  background: var(--gray-bg);
+}
+
+.gh-subject-card-disabled .gh-grip { visibility: hidden; }
+
+.gh-slot-aula {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 2px;
+  font-size: 0.625rem;
+  font-weight: 700;
+  color: white;
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  border-radius: 3px;
+  padding: 1px 5px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.gh-slot-aula:hover { background: rgba(255, 255, 255, 0.35); }
+
+/* ── Selector de aula ── */
+.gh-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.gh-aula-modal {
+  background: var(--white);
+  border-radius: 12px;
+  width: 720px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+}
+
+.gh-aula-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 18px 22px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.gh-aula-modal-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--navy);
+  margin-top: 2px;
+}
+
+.gh-aula-modal-when {
+  font-size: 0.8125rem;
+  color: var(--text-gray);
+  margin-top: 2px;
+}
+
+.gh-aula-modal-body {
+  padding: 16px 22px;
+  overflow-y: auto;
+}
+
+.gh-aula-modal-sub {
+  font-size: 0.8125rem;
+  color: var(--text-gray);
+  margin-bottom: 12px;
+}
+
+.gh-aula-modal-sub strong { color: #16a34a; }
+
+.gh-aula-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.gh-aula-tab {
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-gray);
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 4px 11px;
+  cursor: pointer;
+}
+
+.gh-aula-tab:hover { border-color: var(--blue); color: var(--blue); }
+
+.gh-aula-tab-active,
+.gh-aula-tab-active:hover {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+}
+
+.gh-aula-search { margin-bottom: 14px; }
+
+.gh-aula-group + .gh-aula-group { margin-top: 16px; }
+
+.gh-aula-group-title {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-gray);
+  margin-bottom: 8px;
+}
+
+.gh-aula-modal-when svg { vertical-align: -1px; }
+
+.gh-aula-group-reco {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 10px 12px 12px;
+  margin-bottom: 16px;
+}
+
+.gh-aula-group-reco .gh-aula-group-title { color: #16a34a; }
+
+.gh-aula-none {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  color: #dc2626;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-bottom: 14px;
+}
+
+.gh-aula-empty {
+  font-size: 0.8125rem;
+  color: var(--text-light);
+  text-align: center;
+  padding: 24px 0;
+}
+
+.gh-aula-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 8px;
+}
+
+.gh-aula-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  background: var(--white);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.gh-aula-opt:hover:not(:disabled) {
+  border-color: var(--blue);
+  background: #eff6ff;
+}
+
+.gh-aula-opt-code {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.gh-aula-opt-name {
+  font-size: 0.6875rem;
+  color: var(--text-gray);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.gh-aula-opt-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #16a34a;
+  margin-top: 2px;
+}
+
+.gh-aula-opt-busy {
+  cursor: not-allowed;
+  background: var(--gray-bg);
+  opacity: 0.6;
+}
+
+.gh-aula-opt-busy .gh-aula-opt-meta { color: #dc2626; }
+
+/* Aforo insuficiente: se puede elegir, pero se avisa en rojo */
+.gh-aula-opt-small {
+  border-color: #fecaca;
+  background: #fffafa;
+}
+
+.gh-aula-opt-small .gh-aula-opt-meta { color: #dc2626; }
+
+.gh-aula-opt-small:hover:not(:disabled) {
+  border-color: #dc2626;
+  background: #fef2f2;
+}
+
+/* Sesión colocada en un aula con aforo superado */
+.gh-slot-aula-over,
+.gh-slot-aula-over:hover {
+  background: #dc2626;
+  color: white;
+}
+
+.gh-aula-opt-current {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px rgba(26, 124, 193, 0.2);
+}
+
+.gh-aula-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 22px;
+  border-top: 1px solid var(--border);
+  background: var(--gray-bg);
+}
+
 /* ── Conflictos ── */
 .gh-conflicts-section {
   border: 1.5px solid #fca5a5;

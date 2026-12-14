@@ -8,19 +8,19 @@ rectangle #CDEBA5 ":Sistema Disponible" as SD_in
 package "abrirAsignaturas()" {
     rectangle #629EF9 VistaAsignatura
     rectangle #b5bd68 ControladorAsignatura
-    rectangle #F2AC4E AsignaturaRepository
+    rectangle #F2AC4E AsignaturaRepositorio
     rectangle #F2AC4E Asignatura
 }
 
 rectangle #CDEBA5 ":Sistema Disponible" as SD_out
-rectangle #CDEBA5 ":Collaboration CrearAsignatura" as ColCrear
-rectangle #CDEBA5 ":Collaboration EditarAsignatura" as ColEditar
-rectangle #CDEBA5 ":Collaboration EliminarAsignatura" as ColEliminar
+rectangle #CDEBA5 ":Colaboración CrearAsignatura" as ColCrear
+rectangle #CDEBA5 ":Colaboración EditarAsignatura" as ColEditar
+rectangle #CDEBA5 ":Colaboración EliminarAsignatura" as ColEliminar
 
 SD_in --> VistaAsignatura : abrirAsignaturas()
 VistaAsignatura --> ControladorAsignatura : listarAsignaturas()
-ControladorAsignatura --> AsignaturaRepository : obtenerTodas() : List<Asignatura>
-AsignaturaRepository -- Asignatura
+ControladorAsignatura --> AsignaturaRepositorio : obtenerTodas() : List<Asignatura>
+AsignaturaRepositorio -- Asignatura
 Administrador --> VistaAsignatura : filtrar(criterio)
 VistaAsignatura --> ControladorAsignatura : filtrarAsignaturas(criterio) : List<Asignatura>
 

@@ -15,7 +15,7 @@ package "Gestión de Horarios" {
     ' ===== SESIÓN =====
 
     class VistaSesion {
-        +mostrarFormularioLogin()
+        +mostrarFormularioAcceso()
         +mostrarError()
     }
 
@@ -24,7 +24,7 @@ package "Gestión de Horarios" {
         +cerrarSesion()
     }
 
-    class UsuarioRepository {
+    class UsuarioRepositorio {
         +validarCredenciales(usuario, contraseña) : Usuario
     }
 
@@ -69,7 +69,7 @@ package "Gestión de Horarios" {
         +eliminar(codigo)
     }
 
-    class AsignaturaRepository {
+    class AsignaturaRepositorio {
         +obtenerTodas() : List<Asignatura>
         +obtenerSinAsignar() : List<Asignatura>
         +guardar(asignatura)
@@ -106,7 +106,7 @@ package "Gestión de Horarios" {
         +verificarDniUnico(dni) : boolean
     }
 
-    class ProfesorRepository {
+    class ProfesorRepositorio {
         +obtenerTodos() : List<Profesor>
         +guardar(profesor)
         +eliminar(dni)
@@ -138,7 +138,7 @@ package "Gestión de Horarios" {
         +eliminar(codigo)
     }
 
-    class GradoRepository {
+    class GradoRepositorio {
         +obtenerTodos() : List<Grado>
         +guardar(grado)
         +eliminar(codigo)
@@ -169,7 +169,7 @@ package "Gestión de Horarios" {
         +verificarSinHorariosActivos(codigo) : boolean
     }
 
-    class AulaRepository {
+    class AulaRepositorio {
         +obtenerTodas() : List<Aula>
         +guardar(aula)
         +eliminar(codigo)
@@ -226,7 +226,7 @@ package "Gestión de Horarios" {
         +filtrarPorProfesor(dniProfesor) : List<SesionDocente>
     }
 
-    class HorarioRepository {
+    class HorarioRepositorio {
         +obtenerAsignaturasPlanificables() : List<Asignatura>
         +obtenerHorarioActual() : Horario
         +obtenerHorarioPublicado() : Horario
@@ -254,49 +254,49 @@ package "Gestión de Horarios" {
     ' ===== RELACIONES =====
 
     VistaSesion --> ControladorSesion
-    ControladorSesion --> UsuarioRepository
-    UsuarioRepository --> Usuario
+    ControladorSesion --> UsuarioRepositorio
+    UsuarioRepositorio --> Usuario
     ControladorSesion --> Sesion
     VistaPrincipal --> ControladorNavegacion
     ControladorNavegacion --> Sesion
 
     VistaAsignatura --> ControladorAsignatura
     FormularioAsignatura --> ControladorAsignatura
-    ControladorAsignatura --> AsignaturaRepository
-    AsignaturaRepository --> Asignatura
+    ControladorAsignatura --> AsignaturaRepositorio
+    AsignaturaRepositorio --> Asignatura
 
     VistaProfesor --> ControladorProfesor
     FormularioProfesor --> ControladorProfesor
-    ControladorProfesor --> ProfesorRepository
-    ProfesorRepository --> Profesor
+    ControladorProfesor --> ProfesorRepositorio
+    ProfesorRepositorio --> Profesor
 
     VistaGrado --> ControladorGrado
     FormularioGrado --> ControladorGrado
-    ControladorGrado --> GradoRepository
-    GradoRepository --> Grado
+    ControladorGrado --> GradoRepositorio
+    GradoRepositorio --> Grado
     Grado "1" o-- "*" Asignatura
 
     VistaAula --> ControladorAula
     FormularioAula --> ControladorAula
-    ControladorAula --> AulaRepository
-    AulaRepository --> Aula
+    ControladorAula --> AulaRepositorio
+    AulaRepositorio --> Aula
 
     Asignatura --> Profesor
     Asignatura --> Aula
 
     VistaAsignaciones --> ControladorAsignaciones
-    ControladorAsignaciones --> AsignaturaRepository
-    ControladorAsignaciones --> ProfesorRepository
-    ControladorAsignaciones --> AulaRepository
+    ControladorAsignaciones --> AsignaturaRepositorio
+    ControladorAsignaciones --> ProfesorRepositorio
+    ControladorAsignaciones --> AulaRepositorio
 
     VistaHorario --> ControladorHorario
     VistaHorario --> ControladorConsultaHorario
     ControladorHorario --> ValidadorHorario
-    ControladorHorario --> HorarioRepository
+    ControladorHorario --> HorarioRepositorio
     ValidadorHorario --> GestorConflictos
     GestorConflictos --> Horario
     ControladorHorario --> Horario
-    ControladorConsultaHorario --> HorarioRepository
+    ControladorConsultaHorario --> HorarioRepositorio
 
     Horario "1" *-- "*" SesionDocente
     SesionDocente --> Asignatura

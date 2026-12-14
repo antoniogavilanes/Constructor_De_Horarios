@@ -4,55 +4,7 @@ import Navbar from './Navbar'
 import FormModal from './FormModal'
 import './shared.css'
 import './AbrirAulas.css'
-
-interface Aula {
-  codigo: string
-  nombre: string
-  capacidad: number
-  piso: string
-}
-
-const pisos = [
-  { id: '-2', nombre: 'Planta -2' },
-  { id: '-1', nombre: 'Planta -1' },
-  { id: '0',  nombre: 'Planta 0'  },
-  { id: '1',  nombre: 'Planta 1'  },
-]
-
-const aulas: Aula[] = [
-  // Planta -2
-  { codigo: '-2.1', nombre: 'Salón de Actos',      capacidad: 300, piso: '-2' },
-  { codigo: '-2.2', nombre: 'Salón de Actos',      capacidad: 300, piso: '-2' },
-  { codigo: '-2.3', nombre: 'Estudio de Televisión', capacidad: 20, piso: '-2' },
-  { codigo: '-2.4', nombre: 'Práctica Becarios',   capacidad: 15,  piso: '-2' },
-
-  // Planta -1
-  { codigo: '-1.1', nombre: 'Sala de Exposiciones',    capacidad: 50, piso: '-1' },
-  { codigo: '-1.2', nombre: 'Laboratorio Biomecánica', capacidad: 25, piso: '-1' },
-  { codigo: '-1.3', nombre: 'Aula -1.3',               capacidad: 40, piso: '-1' },
-  { codigo: '-1.4', nombre: 'Aula -1.4',               capacidad: 40, piso: '-1' },
-  { codigo: '-1.5', nombre: 'Aula -1.5',               capacidad: 40, piso: '-1' },
-  { codigo: '-1.6', nombre: 'Aula -1.6',               capacidad: 40, piso: '-1' },
-
-  // Planta 0
-  { codigo: '0.1',  nombre: 'Aula 0.1',           capacidad: 40, piso: '0' },
-  { codigo: '0.2',  nombre: 'Sala de Reuniones',  capacidad: 15, piso: '0' },
-  { codigo: '0.3',  nombre: 'Sala de Reuniones',  capacidad: 15, piso: '0' },
-  { codigo: '0.4',  nombre: 'Sala de Reuniones',  capacidad: 15, piso: '0' },
-  { codigo: '0.5',  nombre: 'Sala de Reuniones',  capacidad: 15, piso: '0' },
-  { codigo: '0.6',  nombre: 'Sala de Reuniones',  capacidad: 15, piso: '0' },
-  { codigo: '0.7',  nombre: 'Sala de Eventos',    capacidad: 80, piso: '0' },
-
-  // Planta 1
-  { codigo: '1.1',  nombre: 'Sala de Radio', capacidad: 10, piso: '1' },
-  { codigo: '1.2',  nombre: 'Aula 1.2',      capacidad: 40, piso: '1' },
-  { codigo: '1.3',  nombre: 'Aula 1.3',      capacidad: 40, piso: '1' },
-  { codigo: '1.4',  nombre: 'Aula 1.4',      capacidad: 40, piso: '1' },
-  { codigo: '1.5',  nombre: 'Aula 1.5',      capacidad: 40, piso: '1' },
-  { codigo: '1.6',  nombre: 'Aula 1.6',      capacidad: 40, piso: '1' },
-  { codigo: '1.7',  nombre: 'Aula 1.7',      capacidad: 40, piso: '1' },
-  { codigo: '1.8',  nombre: 'Aula 1.8',      capacidad: 40, piso: '1' },
-]
+import { aulas, agrupaciones as pisos, type Aula } from './aulasData'
 
 const fields = [
   { key: 'codigo',    label: 'Código',    placeholder: 'Ej: 1.9' },
@@ -95,7 +47,7 @@ export default function AbrirAulas() {
             value={filterPiso}
             onChange={e => setFilterPiso(e.target.value)}
           >
-            <option value="">Todas las plantas</option>
+            <option value="">Todas las agrupaciones</option>
             {pisos.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
           </select>
           {filterPiso && (
@@ -118,13 +70,13 @@ export default function AbrirAulas() {
         {/* Grid por pisos */}
         <div className={`au-grid ${filterPiso ? 'au-grid-single' : ''}`}>
           {pisosToShow.map(p => {
-            const filas = aulas.filter(a => a.piso === p.id && matches(a))
+            const filas = aulas.filter(a => a.agrupacion === p.id && matches(a))
             if (filas.length === 0) return null
             return (
               <div key={p.id} className="au-section">
                 <div className="au-section-header">
                   <span className="au-piso-badge">{p.nombre}</span>
-                  <span className="au-piso-count">{filas.length} aula{filas.length !== 1 ? 's' : ''}</span>
+                  <span className="au-piso-count">{filas.length} sala{filas.length !== 1 ? 's' : ''}</span>
                 </div>
                 <div className="mock-card">
                   <div className="au-table-wrap">

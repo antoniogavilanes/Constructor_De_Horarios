@@ -25,12 +25,12 @@ rectangle "Sistema Constructor de Horario" {
     package "Horarios" {
         usecase "gestionarAsignaciones()" as gest_asig
         usecase "asignarProfesorAsignatura()" as asig_prof
-        usecase "asignarAulaAsignatura()" as asig_aula
         usecase "generarHorario()" as gen_hor
+        usecase "posicionarAsignatura()" as pos_asig
         usecase "consultarHorario()" as cons_hor
-        
+
         gest_asig ..> asig_prof : <<include>>
-        gest_asig ..> asig_aula : <<include>>
+        gen_hor ..> pos_asig : <<include>>
     }
 
     package "Módulo de Sesión" {

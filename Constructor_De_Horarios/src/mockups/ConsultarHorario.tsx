@@ -3,6 +3,8 @@ import { BookOpen, User, DoorOpen, Calendar } from 'lucide-react'
 import Navbar from './Navbar'
 import './shared.css'
 import './ConsultarHorario.css'
+import { asignaturas, gradoColors, profesoresList, type Asignatura } from './asignaturasData'
+import { aulas as aulasCatalogo } from './aulasData'
 
 const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes']
 
@@ -21,61 +23,58 @@ const franjas = [
   { id: '19:25', label: '19:25 - 20:25' },
 ]
 
-const gradoColors: Record<string, string> = {
-  GII: '#1A7CC1', CAFYD: '#16a085', GPSI: '#8e44ad', GCTA: '#e67e22', GADE: '#c0392b',
+// Sesión publicada: asignatura + aula elegida para ese día y franja
+interface Asig extends Asignatura {
+  aula: string
 }
 
-interface Asig {
-  codigo: string; nombre: string; grados: string[]
-  profesor: string; aula: string; año: number; semestre: number
+const A = Object.fromEntries(asignaturas.map(a => [a.codigo, a])) as Record<string, Asignatura>
+const s = (codigo: string, aula: string): Asig => ({ ...A[codigo], aula })
+
+// Horarios demo precargados (simulan lo que se guardó en GenerarHorario).
+// Cada sesión lleva su propia aula; una misma asignatura puede usar aulas distintas
+// según el día (p. ej. MAT101 o FIS301). Solo aparecen asignaturas con profesor.
+const sesiones: Record<string, Asig> = {
+  'MAT101-L': s('MAT101', '1.2'),       'MAT101-X': s('MAT101', '1.3'),
+  'MAT102':   s('MAT102', '1.8'),
+  'EST201':   s('EST201', 'ACTOS-1'),
+  'PRG301':   s('PRG301', '-1.3'),
+  'ING401':   s('ING401', '1.6'),
+  'FIS301-M': s('FIS301', 'GIM'),       'FIS301-V': s('FIS301', '1.5'),
+  'NUT101':   s('NUT101', '1.4'),
+  'ECO101':   s('ECO101', '1.1'),
+  'PSI201':   s('PSI201', 'RES-2'),
+  'PSI101':   s('PSI101', '1.7'),
+  'ALI101':   s('ALI101', 'LAB-BROM'),
+  'MIC201':   s('MIC201', 'LAB-MICRO'),
+  'GES301':   s('GES301', '0.3'),
 }
 
-const mk = (codigo: string, nombre: string, profesor: string, aula: string, año: number, semestre: number, grados: string[]): Asig =>
-  ({ codigo, nombre, profesor, aula, año, semestre, grados })
-
-const asigs = {
-  MAT101: mk('MAT101', 'Cálculo I',                 'Juan García',      '1.2', 1, 1, ['GII', 'GCTA']),
-  MAT102: mk('MAT102', 'Cálculo II',                'Juan García',      '1.3', 1, 2, ['GII']),
-  EST201: mk('EST201', 'Estadística',               'María López',      '1.4', 2, 1, ['GII', 'GPSI', 'GADE']),
-  PRG301: mk('PRG301', 'Programación Avanzada',     'Carlos Rodríguez', '1.5', 3, 1, ['GII']),
-  ING401: mk('ING401', 'Ing. del Software',         'Carlos Rodríguez', '1.6', 4, 2, ['GII']),
-  FIS301: mk('FIS301', 'Fisiología del Ejercicio',  'Ana Martínez',     '1.2', 2, 1, ['CAFYD']),
-  NUT101: mk('NUT101', 'Nutrición Deportiva',       'Ana Martínez',     '1.3', 1, 2, ['CAFYD', 'GCTA']),
-  ECO101: mk('ECO101', 'Economía',                  'María López',      '1.4', 1, 1, ['CAFYD', 'GADE']),
-  PSI201: mk('PSI201', 'Psicología del Deporte',    'Ana Martínez',     '1.5', 2, 2, ['CAFYD', 'GPSI']),
-  PSI101: mk('PSI101', 'Psicología General',        'Ana Martínez',     '1.6', 1, 1, ['GPSI']),
-  PSI301: mk('PSI301', 'Psicología Clínica',        'Ana Martínez',     '1.7', 3, 1, ['GPSI']),
-  ALI101: mk('ALI101', 'Ciencia de los Alimentos',  'Juan García',      '1.2', 1, 1, ['GCTA']),
-  MIC201: mk('MIC201', 'Microbiología Alimentaria', 'Juan García',      '1.3', 2, 2, ['GCTA']),
-  GES301: mk('GES301', 'Gestión Empresarial',       'María López',      '1.7', 3, 2, ['GADE']),
-  MKT201: mk('MKT201', 'Marketing',                 'María López',      '1.8', 2, 1, ['GADE']),
-}
-
-// Horarios demo precargados (simulan lo que se guardó en GenerarHorario)
 const demo: Record<string, Record<string, Asig>> = {
-  'GII|1|1':   { 'Lunes-08:00': asigs.MAT101, 'Miércoles-08:00': asigs.MAT101 },
-  'GII|1|2':   { 'Martes-08:00': asigs.MAT102, 'Jueves-09:00': asigs.MAT102 },
-  'GII|2|1':   { 'Lunes-10:15': asigs.EST201, 'Jueves-10:15': asigs.EST201 },
-  'GII|3|1':   { 'Martes-11:15': asigs.PRG301, 'Viernes-10:15': asigs.PRG301 },
-  'GII|4|2':   { 'Lunes-15:15': asigs.ING401, 'Miércoles-14:15': asigs.ING401 },
-  'CAFYD|1|1': { 'Lunes-12:15': asigs.ECO101, 'Miércoles-12:15': asigs.ECO101 },
-  'CAFYD|1|2': { 'Lunes-09:00': asigs.NUT101, 'Jueves-09:00': asigs.NUT101 },
-  'CAFYD|2|1': { 'Martes-09:00': asigs.FIS301, 'Viernes-09:00': asigs.FIS301 },
-  'CAFYD|2|2': { 'Lunes-13:15': asigs.PSI201, 'Miércoles-13:15': asigs.PSI201 },
-  'GPSI|1|1':  { 'Martes-11:15': asigs.PSI101, 'Jueves-11:15': asigs.PSI101 },
-  'GPSI|2|1':  { 'Lunes-10:15': asigs.EST201, 'Jueves-10:15': asigs.EST201 },
-  'GPSI|2|2':  { 'Lunes-13:15': asigs.PSI201, 'Miércoles-13:15': asigs.PSI201 },
-  'GPSI|3|1':  { 'Martes-14:15': asigs.PSI301, 'Viernes-14:15': asigs.PSI301 },
-  'GCTA|1|1':  { 'Lunes-08:00': asigs.MAT101, 'Miércoles-08:00': asigs.MAT101, 'Martes-10:15': asigs.ALI101, 'Jueves-10:15': asigs.ALI101 },
-  'GCTA|1|2':  { 'Lunes-09:00': asigs.NUT101, 'Jueves-09:00': asigs.NUT101 },
-  'GCTA|2|2':  { 'Martes-16:15': asigs.MIC201, 'Viernes-16:15': asigs.MIC201 },
-  'GADE|1|1':  { 'Lunes-12:15': asigs.ECO101, 'Miércoles-12:15': asigs.ECO101 },
-  'GADE|2|1':  { 'Lunes-10:15': asigs.EST201, 'Jueves-10:15': asigs.EST201, 'Martes-12:15': asigs.MKT201, 'Viernes-12:15': asigs.MKT201 },
-  'GADE|3|2':  { 'Lunes-15:15': asigs.GES301, 'Miércoles-15:15': asigs.GES301 },
+  'GII|1|1':   { 'Lunes-08:00': sesiones['MAT101-L'], 'Miércoles-08:00': sesiones['MAT101-X'] },
+  'GII|1|2':   { 'Martes-08:00': sesiones.MAT102, 'Jueves-09:00': sesiones.MAT102 },
+  'GII|2|1':   { 'Lunes-10:15': sesiones.EST201, 'Jueves-10:15': sesiones.EST201 },
+  'GII|3|1':   { 'Martes-11:15': sesiones.PRG301, 'Viernes-10:15': sesiones.PRG301 },
+  'GII|4|2':   { 'Lunes-15:15': sesiones.ING401, 'Miércoles-14:15': sesiones.ING401 },
+  'CAFYD|1|1': { 'Lunes-12:15': sesiones.ECO101, 'Miércoles-12:15': sesiones.ECO101 },
+  'CAFYD|1|2': { 'Lunes-09:00': sesiones.NUT101, 'Jueves-09:00': sesiones.NUT101 },
+  'CAFYD|2|1': { 'Martes-09:00': sesiones['FIS301-M'], 'Viernes-09:00': sesiones['FIS301-V'] },
+  'CAFYD|2|2': { 'Lunes-13:15': sesiones.PSI201, 'Miércoles-13:15': sesiones.PSI201 },
+  'GPSI|1|1':  { 'Martes-11:15': sesiones.PSI101, 'Jueves-11:15': sesiones.PSI101 },
+  'GPSI|2|1':  { 'Lunes-10:15': sesiones.EST201, 'Jueves-10:15': sesiones.EST201 },
+  'GPSI|2|2':  { 'Lunes-13:15': sesiones.PSI201, 'Miércoles-13:15': sesiones.PSI201 },
+  'GCTA|1|1':  { 'Lunes-08:00': sesiones['MAT101-L'], 'Miércoles-08:00': sesiones['MAT101-X'], 'Martes-10:15': sesiones.ALI101, 'Jueves-10:15': sesiones.ALI101 },
+  'GCTA|1|2':  { 'Lunes-09:00': sesiones.NUT101, 'Jueves-09:00': sesiones.NUT101 },
+  'GCTA|2|2':  { 'Martes-16:15': sesiones.MIC201, 'Viernes-16:15': sesiones.MIC201 },
+  'GADE|1|1':  { 'Lunes-12:15': sesiones.ECO101, 'Miércoles-12:15': sesiones.ECO101 },
+  'GADE|2|1':  { 'Lunes-10:15': sesiones.EST201, 'Jueves-10:15': sesiones.EST201 },
+  'GADE|3|2':  { 'Lunes-15:15': sesiones.GES301, 'Miércoles-15:15': sesiones.GES301 },
 }
 
-const profesores = ['Ana Martínez', 'Carlos Rodríguez', 'Juan García', 'María López']
-const aulas      = ['1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8']
+const profesores = [...profesoresList].sort()
+// Solo se ofrecen en "Por Aula" las salas que tienen alguna sesión publicada
+const aulasUsadas = new Set(Object.values(demo).flatMap(v => Object.values(v).map(a => a.aula)))
+const aulas = aulasCatalogo.filter(au => aulasUsadas.has(au.codigo))
 
 type ViewMode = 'grado' | 'profesor' | 'aula'
 
@@ -184,7 +183,7 @@ export default function ConsultarHorario() {
               <select className="mock-input mock-select ch-select" value={viewAula}
                 onChange={e => setViewAula(e.target.value)}>
                 <option value="">Selecciona un aula</option>
-                {aulas.map(a => <option key={a} value={a}>Aula {a}</option>)}
+                {aulas.map(a => <option key={a.codigo} value={a.codigo}>{a.codigo} — {a.nombre} ({a.capacidad})</option>)}
               </select>
             )}
           </div>
@@ -234,7 +233,7 @@ export default function ConsultarHorario() {
                                       <span className="ch-slot-name">{asig.nombre}</span>
                                       {viewMode === 'grado' ? (
                                         <span className="ch-slot-meta">
-                                          {asig.profesor.split(' ')[0]} · Aula {asig.aula}
+                                          {asig.profesor.split(' ')[0]} · {asig.aula}
                                         </span>
                                       ) : (
                                         <div className="ch-slot-chips">
@@ -244,7 +243,7 @@ export default function ConsultarHorario() {
                                             </span>
                                           ))}
                                           {viewMode === 'profesor' && (
-                                            <span className="ch-aula-chip">Aula {asig.aula}</span>
+                                            <span className="ch-aula-chip">{asig.aula}</span>
                                           )}
                                         </div>
                                       )}

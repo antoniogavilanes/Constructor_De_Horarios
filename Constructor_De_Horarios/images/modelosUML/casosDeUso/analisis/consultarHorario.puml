@@ -8,18 +8,18 @@ rectangle #CDEBA5 ":Sistema Disponible" as SD_in
 package "consultarHorario()" {
     rectangle #629EF9 VistaHorario
     rectangle #b5bd68 ControladorConsultaHorario
-    rectangle #F2AC4E HorarioRepository
+    rectangle #F2AC4E HorarioRepositorio
     rectangle #F2AC4E Horario
     rectangle #F2AC4E SesionDocente
 }
 
 rectangle #CDEBA5 ":Sistema Disponible" as SD_out
-rectangle #CDEBA5 ":Collaboration GenerarHorario" as ColGenerar
+rectangle #CDEBA5 ":Colaboración GenerarHorario" as ColGenerar
 
 SD_in --> VistaHorario : consultarHorario()
 VistaHorario --> ControladorConsultaHorario : obtenerHorario()
-ControladorConsultaHorario --> HorarioRepository : obtenerHorarioPublicado() : Horario
-HorarioRepository -- Horario
+ControladorConsultaHorario --> HorarioRepositorio : obtenerHorarioPublicado() : Horario
+HorarioRepositorio -- Horario
 Horario -- SesionDocente
 VistaHorario --> ControladorConsultaHorario : renderizarMatriz(horario)
 
